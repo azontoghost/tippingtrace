@@ -174,10 +174,11 @@ def main() -> None:
     net_null = run_network_permutation_null(df, weights_df, n_perm=19, seed=2026, n_jobs=2)
 
     # Export PDF + 300 DPI PNG figures for visual QA & manuscript
+    ews_unit = "KEN" if "KEN" in set(df["unit_id"]) else str(df["unit_id"].iloc[0])
     for ext in ("pdf", "png"):
         export_irf_figure(irf_df, fig_dir / f"empirical_irf.{ext}", title="World Bank WDI: Cereal Yield Response by Crop-Stress Regime", run_id=run_id)
         export_threshold_profile_figure(th["profile"], tau_est, fig_dir / f"threshold_profile.{ext}", run_id=run_id)
-        export_ews_trajectory_figure(df, "GHA", tau_est, fig_dir / f"ews_trajectory_gha.{ext}", run_id=run_id)
+        export_ews_trajectory_figure(df, ews_unit, tau_est, fig_dir / f"ews_trajectory_gha.{ext}", run_id=run_id)
         export_rebound_waterfall_figure(reb["summary"], fig_dir / f"rebound_waterfall.{ext}", run_id=run_id)
         export_scalebridge_figure(sb["sensitivity_curve"], fig_dir / f"scalebridge_curve.{ext}", run_id=run_id)
         export_permutation_null_figure(net_null, fig_dir / f"permutation_null.{ext}", run_id=run_id)
