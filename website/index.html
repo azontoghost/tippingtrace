@@ -68,6 +68,13 @@
 
       <div class="lab-grid">
         <div class="controls">
+          <div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Scenario Preset</div>
+            <div class="btn-row">
+              <button class="btn-sm" id="btn-preset-synth" type="button">Synthetic Benchmark</button>
+              <button class="btn-sm" id="btn-preset-wb" type="button">World Bank 1991–2022</button>
+            </div>
+          </div>
           <div class="ctrl-item">
             <label>Tipping Threshold (&tau;) <span id="val-tau">0.65</span></label>
             <input type="range" id="ctrl-tau" min="0.40" max="0.85" step="0.01" value="0.65" />
@@ -103,8 +110,11 @@
             <div class="btn-row">
               <button class="btn-sm" id="btn-sample-csv" type="button">Load Sample CSV</button>
               <button class="btn-sm" id="btn-reset-lab" type="button">Reset Lab</button>
+              <button class="btn-sm" id="btn-share-url" type="button">Copy Share Link</button>
+              <button class="btn-sm" id="btn-dl-tex" type="button">Download LaTeX</button>
+              <button class="btn-sm" id="btn-dl-scorecard" type="button">Download Scorecard</button>
             </div>
-            <div class="upload-status" id="csv-status">Mode: Interactive Synthetic Lab</div>
+            <div class="upload-status" id="csv-status">Mode: Interactive Synthetic Lab (Two-Way FE + CR1 ready)</div>
           </div>
         </div>
 

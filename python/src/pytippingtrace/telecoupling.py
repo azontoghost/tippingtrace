@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse, stats
 
+from .display import TippingTraceResult
 from .tipping import compute_vcov_from_demeaned, demean_twoway_fe
 
 
@@ -114,6 +115,64 @@ def _morans_i_panel(
     z_i = moran_i / max(se_i, 1e-12)
     p_i = float(2.0 * stats.norm.sf(abs(z_i)))
     return float(moran_i), p_i
+
+
+def compute_anderson_rubin_ci(
+    y_t: np.ndarray,
+    x_endog_t: np.ndarray,
+    z_excl_t: np.ndarray,
+    x_exog_t: np.ndarray | None = None,
+    alpha: float = 0.05,
+    grid_points: int = 201,
+    center: float = 0.0,
+    half_width: float = 3.0,
+) -> dict[str, Any]:
+    """Exact weak-IV-robust Anderson-Rubin F test and confidence set for 1st-order spillover."""
+    n = len(y_t)
+    if x_exog_t is not None and x_exog_t.shape[1] > 0:
+        P_ex = x_exog_t @ np.linalg.pinv(x_exog_t.T @ x_exog_t) @ x_exog_t.T
+        y_r = y_t - P_ex @ y_t
+        x_r = x_endog_t - P_ex @ x_endog_t
+        Z_r = z_excl_t - P_ex @ z_excl_t
+        k_ex = x_exog_t.shape[1]
+    else:
+        y_r, x_r, Z_r = y_t, x_endog_t, z_excl_t
+        k_ex = 0
+
+    k_z = Z_r.shape[1] if Z_r.ndim == 2 else 1
+    if Z_r.ndim == 1:
+        Z_r = Z_r[:, None]
+    P_z = Z_r @ np.linalg.pinv(Z_r.T @ Z_r) @ Z_r.T
+    df1 = max(k_z, 1)
+    df2 = max(n - k_ex - k_z, 1)
+    f_crit = float(stats.f.ppf(1.0 - alpha, df1, df2))
+
+    def _ar_f(b0: float) -> float:
+        u0 = y_r - b0 * x_r
+        proj_u = P_z @ u0
+        ssr_proj = float(np.sum(proj_u ** 2))
+        ssr_perp = float(np.sum((u0 - proj_u) ** 2))
+        return (ssr_proj / df1) / max(ssr_perp / df2, 1e-12)
+
+    f_zero = _ar_f(0.0)
+    p_zero = float(stats.f.sf(f_zero, df1, df2))
+
+    grid = np.linspace(center - half_width, center + half_width, int(grid_points))
+    f_vals = np.array([_ar_f(float(b)) for b in grid], dtype=np.float64)
+    in_set = grid[f_vals <= f_crit]
+    bounded = len(in_set) > 0 and len(in_set) < len(grid)
+    ci_lo = float(in_set[0]) if len(in_set) > 0 else float("nan")
+    ci_hi = float(in_set[-1]) if len(in_set) > 0 else float("nan")
+
+    return {
+        "ar_p_value_zero": p_zero,
+        "ar_f_zero": float(f_zero),
+        "ar_f_crit": f_crit,
+        "ar_ci_low": ci_lo,
+        "ar_ci_high": ci_hi,
+        "ar_bounded": bool(bounded),
+        "ar_grid_min_f": float(np.min(f_vals)),
+    }
 
 
 def estimate_spillover_iv(
@@ -262,17 +321,27 @@ def estimate_spillover_iv(
             }
         )
 
-    return {
-        "coef_diagnostics": pd.DataFrame(rows),
-        "first_stage_f": first_stage_f,
-        "weak_iv_flag": weak_iv_flag,
-        "moran_i": moran_i,
-        "moran_p": moran_p,
-        "spatial_confound_flag": spatial_confound_flag,
-        "collider_risk_flag": collider_risk_flag,
-        "W": W,
-        "unit_ids": unit_ids,
-    }
+    return TippingTraceResult(
+        {
+            "_display_title": "tippingtrace Telecoupled Spillover 2SLS IV",
+            "coef_diagnostics": pd.DataFrame(rows),
+            "first_stage_f": first_stage_f,
+            "weak_iv_flag": weak_iv_flag,
+            "moran_i": moran_i,
+            "moran_p": moran_p,
+            "spatial_confound_flag": spatial_confound_flag,
+            "collider_risk_flag": collider_risk_flag,
+            "anderson_rubin": compute_anderson_rubin_ci(
+                y_t=y,
+                x_endog_t=endog_1,
+                z_excl_t=Z[:, exog_dim:],
+                x_exog_t=X_ex,
+                center=float(beta[exog_dim]),
+            ),
+            "W": W,
+            "unit_ids": unit_ids,
+        }
+    )
 
 
 def decompose_telecoupling_rebound(

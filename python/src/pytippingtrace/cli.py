@@ -46,6 +46,10 @@ def main(argv: list[str] | None = None) -> int:
     p_spec.add_argument("--spec", required=True)
     p_spec.add_argument("--out-dir", default=None)
 
+    p_app = sub.add_parser("online-appendix", help="Generate ready-to-compile online_appendix.tex from an output folder")
+    p_app.add_argument("--out-dir", required=True)
+    p_app.add_argument("--run-id", default="")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "benchmark":
@@ -107,6 +111,13 @@ def main(argv: list[str] | None = None) -> int:
 
         res = run_study_spec(args.spec, out_dir=args.out_dir)
         print(json.dumps(res, indent=2))
+        return 0
+
+    if args.cmd == "online-appendix":
+        from .appendix import generate_online_appendix
+
+        app = generate_online_appendix(args.out_dir, run_id=args.run_id)
+        print(json.dumps({"status": "ok", "online_appendix_tex": str(app)}))
         return 0
 
     return 1

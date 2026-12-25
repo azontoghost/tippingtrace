@@ -14,6 +14,7 @@ from .distributional import evaluate_corridor_exceedance
 from .falsification import run_lead_placebo, run_network_permutation_null
 from .scalebridge import reconcile_multiscale
 from .scorecard import generate_referee_scorecard, generate_replication_badge
+from .appendix import generate_online_appendix
 from .synthesis import (
     export_ews_trajectory_figure,
     export_irf_figure,
@@ -113,6 +114,7 @@ def run_study_spec(spec_path: str | Path, out_dir: str | Path | None = None) -> 
     }
     scorecard_html, scorecard_md = generate_referee_scorecard(audit, dest / "scorecard.html", dest / "scorecard.md", run_id=run_id)
     badge_svg = generate_replication_badge(dest / "tippingtrace_badge.svg", run_id=run_id, max_parity_diff=1e-14)
+    appendix_tex = generate_online_appendix(dest, summary_dict=audit, run_id=run_id)
 
     ledger = InvariantLedger.load_or_create(manifest_path, run_id=run_id, random_seed=seed)
     ledger.log_command(f"tippingtrace run-spec {spec_p.name}", language="python")
@@ -126,6 +128,7 @@ def run_study_spec(spec_path: str | Path, out_dir: str | Path | None = None) -> 
         "scorecard_html": str(scorecard_html),
         "scorecard_md": str(scorecard_md) if scorecard_md else None,
         "badge_svg": str(badge_svg),
+        "online_appendix_tex": str(appendix_tex),
         "corridor_exceedance_rate": corr["overall_exceedance_rate"],
         "staggered_mean_post_att": stagg["mean_post_att"],
         "hysteresis_post_crossing": hyst["beta_post_crossing"],

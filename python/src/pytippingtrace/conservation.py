@@ -125,3 +125,54 @@ def simulate_counterfactual_irf(
             )
 
     return pd.DataFrame(rows), {"max_conservation_residual": float(max_res)}
+
+
+def simulate_policy_markov_counterfactual(
+    base_P: np.ndarray,
+    irf_df: pd.DataFrame,
+    policy_intensity: float = 0.0,
+    policy_sensitivity: float = 0.35,
+    n_steps: int = 8,
+    baseline_level: float = 1.5,
+    shock_size: float = 0.5,
+    lower_bound: float = 0.0,
+    init_probs: tuple[float, float] = (0.7, 0.3),
+) -> dict[str, Any]:
+    """Simulate policy-dependent Markov regime-switching trajectories under row-stochastic conservation."""
+    P = np.asarray(base_P, dtype=np.float64).copy()
+    if P.shape != (2, 2):
+        raise ValueError("base_P must be a 2x2 transition matrix [low_regime, high_regime].")
+
+    # Policy shifts transition mass from high_regime (col 1) toward low_regime (col 0)
+    shift = float(np.clip(policy_intensity * policy_sensitivity, -0.45, 0.45))
+    P_adj = P.copy()
+    P_adj[:, 0] += shift
+    P_adj[:, 1] -= shift
+    P_pol, max_row_err = enforce_transition_matrix(P_adj, lower=0.0, upper=1.0)
+
+    low_est = irf_df[irf_df["regime"] == "low_regime"].sort_values("horizon")["estimate"].to_numpy(dtype=np.float64)
+    high_est = irf_df[irf_df["regime"] == "high_regime"].sort_values("horizon")["estimate"].to_numpy(dtype=np.float64)
+
+    p_vec = project_simplex_bounded(np.asarray(init_probs, dtype=np.float64), total_mass=1.0, lower=0.0, upper=1.0)
+    rows = []
+    for t in range(int(n_steps)):
+        h_idx = min(t, len(low_est) - 1) if len(low_est) else 0
+        b_lo = float(low_est[h_idx]) if len(low_est) else -0.4
+        b_hi = float(high_est[h_idx]) if len(high_est) else -1.5
+        exp_resp = p_vec[0] * b_lo + p_vec[1] * b_hi
+        path_val = max(float(lower_bound), baseline_level + shock_size * exp_resp)
+        rows.append(
+            {
+                "step": int(t),
+                "prob_low_regime": float(p_vec[0]),
+                "prob_high_regime": float(p_vec[1]),
+                "expected_outcome": float(path_val),
+            }
+        )
+        p_vec = p_vec @ P_pol
+
+    return {
+        "trajectory": pd.DataFrame(rows),
+        "policy_transition_matrix": P_pol,
+        "max_row_stochastic_residual": float(max_row_err),
+    }

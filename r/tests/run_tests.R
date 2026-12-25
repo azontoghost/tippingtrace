@@ -69,6 +69,7 @@ assert_true(frag$beta[3] < -0.10, "Fragility x shock interaction negative")
 # 3. Telecoupled spillover IV (CR1 & spatial_hac) + recentering + rebound conservation
 iv_res <- tt_spillover_iv(panel, weights, include_second_order = TRUE)
 assert_true(iv_res$first_stage_f > 10.0 && iv_res$weak_iv_flag == 0L, "Spillover IV strong first stage")
+assert_true(is.list(iv_res$anderson_rubin) && is.finite(iv_res$anderson_rubin$ar_p_value_zero), "Anderson-Rubin CI computed")
 assert_true(nrow(tidy(iv_res)) == nrow(iv_res$coef_diagnostics), "S3 tidy.tt_spillover works")
 iv_hac <- tt_spillover_iv(panel, weights, include_second_order = TRUE, vcov_type = "spatial_hac")
 assert_true(all(iv_hac$coef_diagnostics$se > 0), "Spatial HAC spillover IV SEs positive")

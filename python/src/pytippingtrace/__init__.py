@@ -30,6 +30,7 @@ from .tipping import (
 )
 from .telecoupling import (
     build_weights_sparse,
+    compute_anderson_rubin_ci,
     decompose_telecoupling_rebound,
     estimate_spillover_iv,
     recenter_shift_share_iv,
@@ -40,6 +41,7 @@ from .conservation import (
     enforce_transition_matrix,
     project_simplex_bounded,
     simulate_counterfactual_irf,
+    simulate_policy_markov_counterfactual,
 )
 from .distributional import (
     estimate_quantile_heterogeneity,
@@ -69,8 +71,12 @@ from .synthesis import (
 )
 from .scorecard import generate_referee_scorecard, generate_replication_badge
 from .spec import load_study_spec, run_study_spec
+from .dml import estimate_dml_tipping_fe
+from .streaming import stream_parquet_compound_index
+from .display import TippingTraceResult
+from .appendix import generate_online_appendix
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -96,6 +102,7 @@ __all__ = [
     "estimate_staggered_hysteresis",
     "estimate_fragility_interaction",
     "build_weights_sparse",
+    "compute_anderson_rubin_ci",
     "estimate_spillover_iv",
     "recenter_shift_share_iv",
     "decompose_telecoupling_rebound",
@@ -104,6 +111,11 @@ __all__ = [
     "enforce_flow_conservation",
     "enforce_transition_matrix",
     "simulate_counterfactual_irf",
+    "simulate_policy_markov_counterfactual",
+    "estimate_dml_tipping_fe",
+    "stream_parquet_compound_index",
+    "TippingTraceResult",
+    "generate_online_appendix",
     "estimate_quantile_heterogeneity",
     "estimate_strata_heterogeneity",
     "evaluate_corridor_exceedance",

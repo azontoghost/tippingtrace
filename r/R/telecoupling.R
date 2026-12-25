@@ -84,6 +84,56 @@
   list(moran_i = mi, moran_p = p_i)
 }
 
+#' Weak-IV-robust Anderson-Rubin F test and confidence set
+tt_anderson_rubin_ci <- function(y_t, x_endog_t, z_excl_t, x_exog_t = NULL,
+                                  alpha = 0.05, grid_points = 201L,
+                                  center = 0.0, half_width = 3.0) {
+  n <- length(y_t)
+  Z_mat <- as.matrix(z_excl_t)
+  if (!is.null(x_exog_t) && ncol(as.matrix(x_exog_t)) > 0L) {
+    X_ex <- as.matrix(x_exog_t)
+    P_ex <- X_ex %*% solve(crossprod(X_ex), t(X_ex))
+    y_r <- as.numeric(y_t - P_ex %*% y_t)
+    x_r <- as.numeric(x_endog_t - P_ex %*% x_endog_t)
+    Z_r <- Z_mat - P_ex %*% Z_mat
+    k_ex <- ncol(X_ex)
+  } else {
+    y_r <- as.numeric(y_t)
+    x_r <- as.numeric(x_endog_t)
+    Z_r <- Z_mat
+    k_ex <- 0L
+  }
+  k_z <- ncol(Z_r)
+  P_z <- Z_r %*% solve(crossprod(Z_r), t(Z_r))
+  df1 <- max(k_z, 1L)
+  df2 <- max(n - k_ex - k_z, 1L)
+  f_crit <- stats::qf(1.0 - alpha, df1 = df1, df2 = df2)
+
+  ar_f <- function(b0) {
+    u0 <- y_r - b0 * x_r
+    proj_u <- as.numeric(P_z %*% u0)
+    ssr_p <- sum(proj_u^2)
+    ssr_perp <- sum((u0 - proj_u)^2)
+    (ssr_p / df1) / max(ssr_perp / df2, 1e-12)
+  }
+
+  f_zero <- ar_f(0.0)
+  p_zero <- stats::pf(f_zero, df1 = df1, df2 = df2, lower.tail = FALSE)
+  grid <- seq(center - half_width, center + half_width, length.out = as.integer(grid_points))
+  f_vals <- vapply(grid, ar_f, numeric(1))
+  in_set <- grid[f_vals <= f_crit]
+  bounded <- length(in_set) > 0L && length(in_set) < length(grid)
+  list(
+    ar_p_value_zero = p_zero,
+    ar_f_zero = f_zero,
+    ar_f_crit = f_crit,
+    ar_ci_low = if (length(in_set) > 0L) in_set[1] else NA_real_,
+    ar_ci_high = if (length(in_set) > 0L) in_set[length(in_set)] else NA_real_,
+    ar_bounded = bounded,
+    ar_grid_min_f = min(f_vals)
+  )
+}
+
 #' Estimate own-unit, 1st-order, and 2nd-order network spillover 2SLS IV with diagnostic flags
 tt_spillover_iv <- function(df, weights_df, y_col = "y", own_shock_col = "compound_index",
                             origin_iv_col = "origin_shock", bad_control_col = NULL,
@@ -210,7 +260,14 @@ tt_spillover_iv <- function(df, weights_df, y_col = "y", own_shock_col = "compou
     moran_i = moran$moran_i,
     moran_p = moran$moran_p,
     spatial_confound_flag = spatial_confound_flag,
-    collider_risk_flag = collider_risk_flag
+    collider_risk_flag = collider_risk_flag,
+    anderson_rubin = tt_anderson_rubin_ci(
+      y_t = y_t,
+      x_endog_t = endog_1,
+      z_excl_t = Z_t[, (exog_dim + 1L):ncol(Z_t), drop = FALSE],
+      x_exog_t = X_ex,
+      center = beta[exog_dim + 1L]
+    )
   )
   class(res) <- c("tt_spillover", "list")
   res
