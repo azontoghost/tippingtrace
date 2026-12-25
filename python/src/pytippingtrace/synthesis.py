@@ -149,10 +149,18 @@ def export_ews_trajectory_figure(
     ax1.set_title(f"Early-Warning Critical Slowing Down ({unit_id})", fontweight="bold")
     lines1, lbl1 = ax1.get_legend_handles_labels()
     lines2, lbl2 = ax2.get_legend_handles_labels()
-    ax1.legend(lines1 + lines2, lbl1 + lbl2, frameon=False, fontsize=8.5, loc="upper left")
+    ax1.legend(
+        lines1 + lines2,
+        lbl1 + lbl2,
+        frameon=False,
+        fontsize=8.2,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.18),
+        ncol=3,
+    )
     if run_id:
         fig.text(0.01, 0.01, f"Run ID: {run_id}", fontsize=7.5, color="#666666")
-    fig.tight_layout()
+    fig.tight_layout(rect=[0.0, 0.08, 1.0, 1.0])
     fig.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return path
