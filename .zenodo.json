@@ -1,0 +1,23 @@
+{
+  "title": "tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Sarkodie, Samuel Asumadu",
+      "affiliation": "El99Link Research and Technologies LTD, Kumasi, Ghana",
+      "orcid": "0000-0001-5035-5983"
+    }
+  ],
+  "keywords": [
+    "tipping points",
+    "local projections",
+    "telecoupling",
+    "compound risk",
+    "econometrics",
+    "apache parquet",
+    "python",
+    "r",
+    "stata"
+  ]
+}
