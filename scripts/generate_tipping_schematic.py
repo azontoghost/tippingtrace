@@ -21,6 +21,7 @@ def main() -> None:
             "axes.edgecolor": "#94a3b8",
             "axes.linewidth": 0.85,
             "figure.facecolor": "#ffffff",
+            "mathtext.fontset": "stix",
             "axes.facecolor": "#ffffff",
         }
     )
@@ -107,15 +108,17 @@ def main() -> None:
 
     # Direct annotations with crisp white halos
     halo = dict(boxstyle="round,pad=0.18", facecolor="#ffffff", edgecolor="none", alpha=0.88)
-    ax_a.text(0.21, 0.87, "Calm Basin\n(z < τ₁)", fontsize=8.0, color="#1d4e89", fontweight="bold", ha="center", bbox=halo)
-    ax_a.text(0.565, 0.88, "Fragile EWS Zone\n(AR(1) & Var ↑)", fontsize=7.8, color="#9a7332", fontweight="bold", ha="center", bbox=halo)
-    ax_a.text(0.715, 0.65, "Tipping Point\n(z = τ₂)\nSudden Collapse", fontsize=7.8, color="#9f1d35", fontweight="bold", ha="left", bbox=halo)
-    ax_a.text(0.50, 0.115, "Hysteresis Loop\n(recovery needs z < τ_rec)", fontsize=7.4, color="#0f766e", fontweight="bold", ha="center", bbox=halo)
+    ax_a.text(0.21, 0.87, "Calm basin\n($z_{i,t-1} < \\tau_1$)", fontsize=8.0, color="#1d4e89", fontweight="bold", ha="center", bbox=halo)
+    ax_a.text(0.565, 0.88, "Fragile EWS zone\n(rising $\\hat{\\rho}_1$, $\\hat{\\sigma}^2$)", fontsize=7.8, color="#9a7332", fontweight="bold", ha="center", bbox=halo)
+    ax_a.text(0.715, 0.65, "Tipping point\n($z_{i,t-1} = \\tau_2$)\nsudden collapse", fontsize=7.8, color="#9f1d35", fontweight="bold", ha="left", bbox=halo)
+    ax_a.text(0.50, 0.115, "Hysteresis loop\n(recovery needs $z_{i,t-1} < \\tau_{\\mathrm{rec}}$)", fontsize=7.4, color="#0f766e", fontweight="bold", ha="center", bbox=halo)
 
+    ax_a.set_xticks([0.2, 0.35, 0.45, 0.68, 0.8])
+    ax_a.set_xticklabels(["0.2", r"$\tau_{\mathrm{rec}}$", r"$\tau_1$", r"$\tau_2$", "0.8"], fontsize=9.5)
     ax_a.set_xlim(0.06, 0.98)
     ax_a.set_ylim(0.06, 0.98)
-    ax_a.set_xlabel("Lagged Cumulative Stress / State Driver (z_{i,t-1})", fontsize=9.0, color="#0f172a")
-    ax_a.set_ylabel("System Outcome / Resilience (y_{it})", fontsize=9.0, color="#0f172a")
+    ax_a.set_xlabel("Lagged cumulative stress / state driver, $z_{i,t-1}$", fontsize=9.0, color="#0f172a")
+    ax_a.set_ylabel("System outcome / resilience, $y_{it}$", fontsize=9.0, color="#0f172a")
     ax_a.set_title("A. Nonlinear Tipping, EWS & Hysteresis vs. Linear TWFE", loc="left", fontsize=10.5, fontweight="bold", fontfamily="DejaVu Serif", color="#0f172a", pad=8)
 
     ax_a.legend(
