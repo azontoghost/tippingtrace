@@ -35,20 +35,30 @@ All three implementations share exact mathematical specifications:
 
 ### Python (`pytippingtrace`)
 ```powershell
+pip install "git+https://github.com/azontoghost/tippingtrace.git#subdirectory=python"
+# Or from local source:
 cd python
 pip install -e .
 pytest tests -v
 ```
 
 ### R (`rtippingtrace`)
+```r
+remotes::install_github("azontoghost/tippingtrace", subdir = "r")
+```
 ```powershell
+# Or from local source:
 R CMD INSTALL --no-multiarch -l .r_lib r
 Rscript r/tests/run_tests.R
 ```
 
 ### Stata (`tippingtrace`)
-Add `stata/ado` and `stata/help` to your `adopath`, then run:
+Install directly from GitHub or add `stata/ado` and `stata/help` to your `adopath`:
 ```stata
+net install tippingtrace, from("https://raw.githubusercontent.com/azontoghost/tippingtrace/main/stata") replace
+```
+```stata
+* Or run locally:
 adopath ++ "stata/ado"
 adopath ++ "stata/help"
 do "stata/tests/certify_tippingtrace.do"
