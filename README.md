@@ -1,8 +1,8 @@
 # `tippingtrace` (`v2.1.0`)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/)
-[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/azontoghost/tippingtrace)
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/azontoghost/tippingtrace/main)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/azontoghost/tippingtrace)
 
 **Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics across Python, R, and Stata**
 
@@ -62,6 +62,6 @@ python benchmarks/run_cross_language_cert.py
 - **Scaffold a replication workspace:** `tippingtrace init my_study`
 - **Export a 1-page executive policy brief:** `tippingtrace policy-brief --input outputs/summary.json --out-dir outputs/`
 - **Run a declarative study specification:** `python -m pytippingtrace.cli run-spec --spec examples/study_spec.yaml`
-- **Interactive Browser Playground:** Open `website/index.html` locally (no server or CDN required) to explore bifurcated tipping IRFs, pre-shock EWS ramps, dual-ledger rebound waterfalls, multi-scale `scalebridge` curves, global fragility/telecoupling maps, and live referee scorecards.
+- **Interactive Browser Playground:** [https://azontoghost.github.io/tippingtrace/](https://azontoghost.github.io/tippingtrace/) (or open `website/index.html` locally with no server or CDN required) to explore bifurcated tipping IRFs, pre-shock EWS ramps, dual-ledger rebound waterfalls, multi-scale `scalebridge` curves, global fragility/telecoupling maps, and live referee scorecards.
 - **Flagship Vignettes:** Runnable scripts in `vignettes/01_climate_agriculture_tipping.py`, `vignettes/02_trade_chokepoint_contagion.py`, and `vignettes/03_ecological_watershed_ews.py`.
 - **v1.2 Additions:** Weak-IV-robust Anderson–Rubin confidence sets (`compute_anderson_rubin_ci` / `tt_anderson_rubin_ci`), policy-dependent Markov regime-switching counterfactuals, cross-fitted DML nuisance residualization, out-of-core PyArrow Parquet streaming, rich Jupyter `_repr_html_()` cards, one-command `online-appendix` LaTeX generator, exact in-browser Two-Way FE + CR1 CSV solver with shareable URL hash state, and `COMMUNITY_STUDIES.md`.

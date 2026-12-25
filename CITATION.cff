@@ -4,6 +4,8 @@ title: "tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecou
 version: 2.1.0
 date-released: 2026-12-25
 license: Apache-2.0
+repository-code: "https://github.com/azontoghost/tippingtrace"
+url: "https://azontoghost.github.io/tippingtrace/"
 authors:
   - family-names: Sarkodie
     given-names: Samuel Asumadu
