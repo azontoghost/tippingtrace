@@ -93,6 +93,12 @@ program define tippingtrace_spillover, eclass
     local b_sp2 = cond(`inc_second' == 1, __bi[1, `exog_dim' + 2], 0.0)
     local se_sp2 = cond(`inc_second' == 1, __sei[1, `exog_dim' + 2], 0.0)
 
+    mata: tt_anderson_rubin_mata("`y'", "`x_vars'", "`z_vars'", "`uid'", "`tid'", "`touse'", `exog_dim', `b_sp1', 3.0, 201, 0.05)
+    local ar_p_zero = r(ar_p_zero)
+    local ar_ci_low = r(ar_ci_low)
+    local ar_ci_high = r(ar_ci_high)
+    local ar_bounded = r(ar_bounded)
+
     tempvar u_mean obs_delta dir_comp net_comp reb_comp tot_rec
     by `uid', sort: egen double `u_mean' = mean(`y')
     quietly gen double `obs_delta' = `y' - `u_mean'
@@ -159,6 +165,10 @@ program define tippingtrace_spillover, eclass
     ereturn scalar mean_network = `mean_net'
     ereturn scalar mean_rebound = `mean_reb'
     ereturn scalar conservation_residual = `cons_res'
+    ereturn scalar ar_p_zero = `ar_p_zero'
+    ereturn scalar ar_ci_low = `ar_ci_low'
+    ereturn scalar ar_ci_high = `ar_ci_high'
+    ereturn scalar ar_bounded = `ar_bounded'
 
     di as text "tippingtrace_spillover: own=" %7.4f `b_dir' " sp1=" %7.4f `b_sp1' " sp2=" %7.4f `b_sp2' " F=" %7.2f `fs_f' " vcov=`vcov'"
     ereturn display

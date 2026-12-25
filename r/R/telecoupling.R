@@ -374,3 +374,85 @@ tt_recenter_shift_share <- function(df, weights_df, origin_iv_col = "origin_shoc
     mean_expected_exposure = mean(expected_exp)
   )
 }
+
+#' Build geodesic Haversine Conley spatial HAC distance-decay weights
+tt_build_conley_distance_kernel <- function(coords_df, unit_col = "unit_id", lat_col = "lat",
+                                            lon_col = "lon", cutoff_km = 500.0, kernel = "bartlett") {
+  sub <- coords_df[!duplicated(coords_df[[unit_col]]), c(unit_col, lat_col, lon_col), drop = FALSE]
+  units <- as.character(sub[[unit_col]])
+  lat <- as.numeric(sub[[lat_col]]) * pi / 180.0
+  lon <- as.numeric(sub[[lon_col]]) * pi / 180.0
+  n <- length(units)
+  src <- character(0); dst <- character(0); wgt <- numeric(0); dkm <- numeric(0)
+  for (i in seq_len(n)) {
+    for (j in seq_len(n)) {
+      if (i == j) next
+      dlat <- lat[i] - lat[j]
+      dlon <- lon[i] - lon[j]
+      a <- sin(dlat / 2.0)^2 + cos(lat[i]) * cos(lat[j]) * sin(dlon / 2.0)^2
+      d <- 6371.0088 * 2.0 * asin(sqrt(min(max(a, 0.0), 1.0)))
+      if (d <= cutoff_km) {
+        w <- if (kernel == "uniform") 1.0 else max(0.0, 1.0 - d / max(cutoff_km, 1e-12))
+        if (w > 0.0) {
+          src <- c(src, units[j]); dst <- c(dst, units[i]); wgt <- c(wgt, w); dkm <- c(dkm, d)
+        }
+      }
+    }
+  }
+  data.frame(source_id = src, target_id = dst, weight = wgt, distance_km = dkm, stringsAsFactors = FALSE)
+}
+
+#' State-dependent neighbor contagion 2SLS IV
+tt_estimate_cascading_spillover_iv <- function(df, weights_df, outcome_col = "y", shock_col = "compound_index",
+                                               origin_iv_col = "origin_shock", state_col = "state_var",
+                                               tau = 0.65, unit_col = "unit_id", time_col = "time_id",
+                                               vcov = "cluster_unit") {
+  work <- .tt_sort_panel(df, unit_col, time_col)
+  unit_ids <- sort(unique(as.character(work[[unit_col]])))
+  W <- .tt_build_W(weights_df, unit_ids, row_normalize = TRUE)
+  W_sym <- 0.5 * (W + t(W))
+
+  work$.state_lag <- .tt_panel_shift(work, state_col, 1L, unit_col, time_col)
+  work$.tip_s <- ifelse(!is.na(work$.state_lag) & work$.state_lag >= tau, as.numeric(work[[shock_col]]), 0.0)
+  work$.tip_z <- ifelse(!is.na(work$.state_lag) & work$.state_lag >= tau, as.numeric(work[[origin_iv_col]]), 0.0)
+
+  work$.wx_calm <- .tt_network_exposure(work, shock_col, W, unit_ids, unit_col, time_col)
+  work$.wz_calm <- .tt_network_exposure(work, origin_iv_col, W, unit_ids, unit_col, time_col)
+  work$.wx_tip <- .tt_network_exposure(work, ".tip_s", W, unit_ids, unit_col, time_col)
+  work$.wz_tip <- .tt_network_exposure(work, ".tip_z", W, unit_ids, unit_col, time_col)
+
+  cols <- c(outcome_col, shock_col, ".wx_calm", ".wx_tip", ".wz_calm", ".wz_tip", ".state_lag", unit_col, time_col)
+  sub <- work[stats::complete.cases(work[, cols, drop = FALSE]), , drop = FALSE]
+  u_vec <- sub[[unit_col]]
+  t_vec <- sub[[time_col]]
+  y_t <- tt_demean_fe(as.numeric(sub[[outcome_col]]), u_vec, t_vec)
+  X_t <- tt_demean_fe(as.matrix(sub[, c(shock_col, ".wx_calm", ".wx_tip"), drop = FALSE]), u_vec, t_vec)
+  Z_t <- tt_demean_fe(as.matrix(sub[, c(shock_col, ".wz_calm", ".wz_tip"), drop = FALSE]), u_vec, t_vec)
+
+  Pi <- solve(crossprod(Z_t), crossprod(Z_t, X_t))
+  X_hat <- Z_t %*% Pi
+  XhX <- crossprod(X_hat, X_t)
+  bread <- solve(XhX)
+  beta <- as.numeric(bread %*% crossprod(X_hat, y_t))
+  resid <- as.numeric(y_t - X_t %*% beta)
+
+  vc <- if (vcov == "cluster_twoway") {
+    tt_vcov_twoway(X_hat, resid, u_vec, t_vec, bread = bread)
+  } else if (vcov == "spatial_hac" || vcov == "conley_hac") {
+    tt_vcov_spatial_hac(X_hat, resid, u_vec, t_vec, bread = bread, W_sym = W_sym, unit_ids_order = unit_ids)
+  } else {
+    tt_vcov_cr1(X_hat, resid, u_vec, t_vec, bread = bread)
+  }
+  se <- sqrt(pmax(diag(vc$vcov), 0.0))
+  t_stat <- ifelse(se > 1e-15, beta / se, 0.0)
+  p_val <- 2.0 * stats::pt(abs(t_stat), df = vc$df_t, lower.tail = FALSE)
+  list(
+    beta_own = beta[1],
+    beta_spillover_calm = beta[2],
+    beta_spillover_tipped_amplification = beta[3],
+    se = list(own = se[1], spillover_calm = se[2], spillover_tipped_amplification = se[3]),
+    p_value = list(own = p_val[1], spillover_calm = p_val[2], spillover_tipped_amplification = p_val[3]),
+    tau = tau,
+    n_obs = nrow(sub)
+  )
+}

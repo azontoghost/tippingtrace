@@ -186,6 +186,15 @@ def run_certification() -> None:
     assert float(r_sum["conservation_residual"]) < 1e-9
     assert float(st_sum["conservation_residual"]) < 1e-9
 
+    ar_p_diff_r = abs(float(py_iv["anderson_rubin"]["ar_p_value_zero"]) - float(r_sum["ar_p_zero"]))
+    ar_p_diff_st = abs(float(py_iv["anderson_rubin"]["ar_p_value_zero"]) - float(st_sum["ar_p_zero"]))
+    ar_lo_diff_r = abs(float(py_iv["anderson_rubin"]["ar_ci_low"]) - float(r_sum["ar_ci_low"]))
+    ar_lo_diff_st = abs(float(py_iv["anderson_rubin"]["ar_ci_low"]) - float(st_sum["ar_ci_low"]))
+    ar_hi_diff_r = abs(float(py_iv["anderson_rubin"]["ar_ci_high"]) - float(r_sum["ar_ci_high"]))
+    ar_hi_diff_st = abs(float(py_iv["anderson_rubin"]["ar_ci_high"]) - float(st_sum["ar_ci_high"]))
+    max_ar_diff = max(ar_p_diff_r, ar_p_diff_st, ar_lo_diff_r, ar_lo_diff_st, ar_hi_diff_r, ar_hi_diff_st)
+    assert max_ar_diff < 1e-6, f"Anderson-Rubin parity exceeded 1e-6: {max_ar_diff}"
+
     # 6. Provenance ledger, figure gallery, scorecard, and replication badge
     ledger = InvariantLedger.load_or_create(manifest_path, run_id=run_id)
     ledger.log_command("python benchmarks/run_cross_language_cert.py", language="python")
@@ -211,6 +220,7 @@ def run_certification() -> None:
             {"Check": "IV CR1 SE Max Diff (Py vs Stata)", "Value": max_iv_se_py_st, "Tolerance": 1e-6, "Status": "PASS"},
             {"Check": "IV Spatial-HAC SE Max Diff (Py vs R)", "Value": max_iv_hac_se_py_r, "Tolerance": 1e-6, "Status": "PASS"},
             {"Check": "IV Spatial-HAC SE Max Diff (Py vs Stata)", "Value": max_iv_hac_se_py_st, "Tolerance": 1e-6, "Status": "PASS"},
+            {"Check": "Anderson-Rubin CI/p Max Diff (Py/R/Stata)", "Value": max_ar_diff, "Tolerance": 1e-6, "Status": "PASS"},
         ]
     )
     export_latex_table(parity_table, ROOT / "outputs" / "tables" / "parity_summary.tex", caption="Cross-Language Numerical Parity Certification", run_id=run_id)
@@ -258,6 +268,7 @@ def run_certification() -> None:
         "max_iv_se_diff_py_stata": max_iv_se_py_st,
         "max_iv_hac_se_diff_py_r": max_iv_hac_se_py_r,
         "max_iv_hac_se_diff_py_stata": max_iv_hac_se_py_st,
+        "max_anderson_rubin_diff": max_ar_diff,
     }
     print(json.dumps(report, indent=2))
 

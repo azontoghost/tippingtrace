@@ -29,6 +29,9 @@ tippingtrace spillover y, shock(compound_index) originiv(origin_shock) ///
 local fs_f = e(first_stage_f)
 local w_flag = e(weak_iv_flag)
 local c_res = e(conservation_residual)
+local ar_p0 = e(ar_p_zero)
+local ar_lo = e(ar_ci_low)
+local ar_hi = e(ar_ci_high)
 
 tippingtrace spillover y, shock(compound_index) originiv(origin_shock) ///
     weights("`cert_dir'\weights_sparse.parquet") vcov(spatial_hac) savecoef("`cert_dir'\stata_iv_hac.dta") runid("`rid'")
@@ -42,6 +45,9 @@ gen double se_post_crossing = `se_post'
 gen double first_stage_f = `fs_f'
 gen int weak_iv_flag = `w_flag'
 gen double conservation_residual = `c_res'
+gen double ar_p_zero = `ar_p0'
+gen double ar_ci_low = `ar_lo'
+gen double ar_ci_high = `ar_hi'
 gen str32 run_id = "`rid'"
 export delimited using "`cert_dir'\stata_summary.csv", replace
 

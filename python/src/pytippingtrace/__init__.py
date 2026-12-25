@@ -21,17 +21,23 @@ from .ews import compute_ews_fragility
 from .tipping import (
     compute_uniform_irf_bands,
     demean_twoway_fe,
+    estimate_endogenous_threshold_cf,
     estimate_fragility_interaction,
     estimate_hysteresis_test,
+    estimate_interactive_fe,
+    estimate_multithreshold_panel,
     estimate_staggered_hysteresis,
     estimate_state_dependent_lp,
     estimate_threshold_panel,
     ols_fe_vcov,
 )
 from .telecoupling import (
+    build_conley_distance_kernel,
+    build_multiplex_weights,
     build_weights_sparse,
     compute_anderson_rubin_ci,
     decompose_telecoupling_rebound,
+    estimate_cascading_spillover_iv,
     estimate_spillover_iv,
     recenter_shift_share_iv,
 )
@@ -75,8 +81,10 @@ from .dml import estimate_dml_tipping_fe
 from .streaming import stream_parquet_compound_index
 from .display import TippingTraceResult
 from .appendix import generate_online_appendix
+from .scaffold import scaffold_project
+from .policy_brief import generate_policy_brief
 
-__version__ = "1.2.0"
+__version__ = "2.0.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -101,9 +109,15 @@ __all__ = [
     "estimate_hysteresis_test",
     "estimate_staggered_hysteresis",
     "estimate_fragility_interaction",
+    "estimate_multithreshold_panel",
+    "estimate_interactive_fe",
+    "estimate_endogenous_threshold_cf",
     "build_weights_sparse",
+    "build_conley_distance_kernel",
+    "build_multiplex_weights",
     "compute_anderson_rubin_ci",
     "estimate_spillover_iv",
+    "estimate_cascading_spillover_iv",
     "recenter_shift_share_iv",
     "decompose_telecoupling_rebound",
     "project_simplex_bounded",
@@ -116,6 +130,8 @@ __all__ = [
     "stream_parquet_compound_index",
     "TippingTraceResult",
     "generate_online_appendix",
+    "scaffold_project",
+    "generate_policy_brief",
     "estimate_quantile_heterogeneity",
     "estimate_strata_heterogeneity",
     "evaluate_corridor_exceedance",

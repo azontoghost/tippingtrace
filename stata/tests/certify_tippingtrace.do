@@ -10,6 +10,7 @@ adopath ++ "..\help"
 
 local cert_dir "_cert_tmp"
 capture mkdir "`cert_dir'"
+capture python set exec "C:\Users\asuma\AppData\Local\Programs\Python\Python310\python.exe"
 python: import sys, os
 python: sys.path.insert(0, os.path.abspath(os.path.join("..", "..", "python", "src")))
 python: from pytippingtrace.cli import main as tt_cli
@@ -52,9 +53,16 @@ assert e(b_spillover_1) < -0.20
 assert e(first_stage_f) > 10.0
 assert e(weak_iv_flag) == 0
 assert e(conservation_residual) < 1e-9
+assert !missing(e(ar_p_zero))
 confirm matrix e(b)
 confirm matrix e(V)
 estimates store iv_cr1
+
+tippingtrace spillover y, shock(compound_index) originiv(origin_shock) ///
+    weights("`cert_dir'\weights_sparse.parquet") nosecondorder
+assert !missing(e(ar_p_zero))
+assert e(ar_ci_low) < e(ar_ci_high)
+assert e(ar_bounded) == 1
 
 tippingtrace spillover y, shock(compound_index) originiv(origin_shock) ///
     weights("`cert_dir'\weights_sparse.parquet") vcov(spatial_hac)

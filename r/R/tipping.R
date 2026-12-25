@@ -349,3 +349,154 @@ tt_staggered_hysteresis <- function(df, y_col = "y", state_col = "state_var",
     mean_post_att = if (length(post) > 0L) mean(post) else 0.0
   )
 }
+
+#' Ordered two-threshold cascading panel estimator (stable < tau1 <= fragile < tau2 <= collapsed)
+tt_estimate_multithreshold_panel <- function(df, outcome_col = "y", shock_col = "compound_index",
+                                             state_col = "state_var", unit_col = "unit_id",
+                                             time_col = "time_id", n_grid = 25L, trim = 0.15,
+                                             vcov = "cluster_unit") {
+  work <- .tt_sort_panel(df, unit_col, time_col)
+  work$.state_lag <- .tt_panel_shift(work, state_col, 1L, unit_col, time_col)
+  keep <- stats::complete.cases(work[, c(outcome_col, shock_col, ".state_lag"), drop = FALSE])
+  work <- work[keep, , drop = FALSE]
+
+  s_vals <- as.numeric(work$.state_lag)
+  shk <- as.numeric(work[[shock_col]])
+  grid <- unique(round(stats::quantile(s_vals, probs = seq(trim, 1.0 - trim, length.out = n_grid)), 8))
+
+  best_single_ssr <- Inf
+  tau_a <- as.numeric(grid[1])
+  for (tau in grid) {
+    w <- as.numeric(s_vals >= tau)
+    if (mean(w) < 0.08 || mean(w) > 0.92) next
+    work$.s0 <- (1.0 - w) * shk
+    work$.s1 <- w * shk
+    fit <- tt_feols(work, y_col = outcome_col, x_cols = c(".s0", ".s1"), unit_col = unit_col, time_col = time_col, vcov_type = vcov)
+    if (fit$ssr < best_single_ssr) {
+      best_single_ssr <- fit$ssr
+      tau_a <- as.numeric(tau)
+    }
+  }
+
+  eval_pair <- function(t1, t2) {
+    if (t1 >= t2) return(list(ssr = Inf, fit = NULL))
+    i_st <- as.numeric(s_vals < t1)
+    i_fr <- as.numeric(s_vals >= t1 & s_vals < t2)
+    i_co <- as.numeric(s_vals >= t2)
+    if (min(mean(i_st), mean(i_fr), mean(i_co)) < 0.05) return(list(ssr = Inf, fit = NULL))
+    work$.r_stable <- i_st * shk
+    work$.r_fragile <- i_fr * shk
+    work$.r_collapsed <- i_co * shk
+    fit <- tt_feols(work, y_col = outcome_col, x_cols = c(".r_stable", ".r_fragile", ".r_collapsed"),
+                    unit_col = unit_col, time_col = time_col, vcov_type = vcov)
+    list(ssr = fit$ssr, fit = fit)
+  }
+
+  best_double_ssr <- Inf
+  best_pair <- c(tau_a, tau_a)
+  best_fit <- NULL
+  for (cand in grid) {
+    cval <- as.numeric(cand)
+    ev <- eval_pair(min(tau_a, cval), max(tau_a, cval))
+    if (!is.null(ev$fit) && ev$ssr < best_double_ssr) {
+      best_double_ssr <- ev$ssr
+      best_pair <- c(min(tau_a, cval), max(tau_a, cval))
+      best_fit <- ev$fit
+    }
+  }
+  anchor_hi <- best_pair[2]
+  for (cand in grid) {
+    cval <- as.numeric(cand)
+    if (cval >= anchor_hi) next
+    ev <- eval_pair(cval, anchor_hi)
+    if (!is.null(ev$fit) && ev$ssr < best_double_ssr) {
+      best_double_ssr <- ev$ssr
+      best_pair <- c(cval, anchor_hi)
+      best_fit <- ev$fit
+    }
+  }
+  if (is.null(best_fit)) stop("No valid ordered threshold pair satisfied regime support.")
+  f_double <- (best_single_ssr - best_double_ssr) / max(best_double_ssr / max(best_fit$n_obs - 3L, 1L), 1e-12)
+  list(
+    tau1_hat = best_pair[1],
+    tau2_hat = best_pair[2],
+    regime_betas = list(stable = best_fit$beta[1], fragile = best_fit$beta[2], collapsed = best_fit$beta[3]),
+    se = list(stable = best_fit$se[1], fragile = best_fit$se[2], collapsed = best_fit$se[3]),
+    p_value = list(stable = best_fit$p_value[1], fragile = best_fit$p_value[2], collapsed = best_fit$p_value[3]),
+    rss_single = best_single_ssr,
+    rss_double = best_double_ssr,
+    f_stat_double_vs_single = f_double,
+    n_obs = best_fit$n_obs
+  )
+}
+
+#' Bai (2009) iterative SVD Interactive Fixed Effects estimator
+tt_estimate_interactive_fe <- function(df, outcome_col = "y", x_cols = c("compound_index"),
+                                       unit_col = "unit_id", time_col = "time_id",
+                                       n_factors = 2L, max_iter = 200L, tol = 1e-6,
+                                       vcov = "cluster_unit") {
+  keep <- stats::complete.cases(df[, c(unit_col, time_col, outcome_col, x_cols), drop = FALSE])
+  sub <- df[keep, , drop = FALSE]
+  units <- sort(unique(as.character(sub[[unit_col]])))
+  times <- sort(unique(sub[[time_col]]))
+  u_idx <- match(as.character(sub[[unit_col]]), units)
+  t_idx <- match(sub[[time_col]], times)
+  n_u <- length(units)
+  n_t <- length(times)
+  r <- max(1L, min(as.integer(n_factors), min(n_u, n_t) - 1L))
+
+  y_dm <- tt_demean_fe(as.numeric(sub[[outcome_col]]), u_idx, t_idx)
+  X_dm <- tt_demean_fe(as.matrix(sub[, x_cols, drop = FALSE]), u_idx, t_idx)
+  beta <- as.numeric(solve(crossprod(X_dm), crossprod(X_dm, y_dm)))
+  factor_mat <- matrix(0.0, nrow = n_u, ncol = n_t)
+  s_vals <- numeric(r)
+  total_var <- 1.0
+  converged <- FALSE
+  iters <- 0L
+
+  for (it in seq_len(max_iter)) {
+    iters <- it
+    resid <- as.numeric(y_dm - X_dm %*% beta)
+    E <- matrix(0.0, nrow = n_u, ncol = n_t)
+    E[cbind(u_idx, t_idx)] <- resid
+    sv <- svd(E, nu = r, nv = r)
+    s_vals <- sv$d[seq_len(r)]
+    total_var <- max(sum(sv$d^2), 1e-12)
+    factor_mat <- (sv$u %*% diag(s_vals, nrow = r, ncol = r)) %*% t(sv$v)
+    f_obs <- factor_mat[cbind(u_idx, t_idx)]
+    y_adj <- tt_demean_fe(y_dm - f_obs, u_idx, t_idx)
+    beta_new <- as.numeric(solve(crossprod(X_dm), crossprod(X_dm, y_adj)))
+    if (max(abs(beta_new - beta)) < tol) {
+      beta <- beta_new
+      converged <- TRUE
+      break
+    }
+    beta <- beta_new
+  }
+
+  f_obs <- factor_mat[cbind(u_idx, t_idx)]
+  y_final <- tt_demean_fe(y_dm - f_obs, u_idx, t_idx)
+  resid_final <- as.numeric(y_final - X_dm %*% beta)
+  bread <- solve(crossprod(X_dm))
+  vc <- if (vcov == "cluster_twoway") {
+    tt_vcov_twoway(X_dm, resid_final, u_idx, t_idx, bread = bread)
+  } else {
+    tt_vcov_cr1(X_dm, resid_final, u_idx, t_idx, bread = bread)
+  }
+  se <- sqrt(pmax(diag(vc$vcov), 0.0))
+  t_stat <- ifelse(se > 1e-15, beta / se, 0.0)
+  p_val <- 2.0 * stats::pt(abs(t_stat), df = vc$df_t, lower.tail = FALSE)
+  list(
+    terms = x_cols,
+    beta = beta,
+    se = se,
+    t_stat = t_stat,
+    p_value = p_val,
+    singular_values = s_vals,
+    variance_explained_ratio = sum(s_vals^2) / total_var,
+    n_factors = r,
+    iterations = iters,
+    converged = converged,
+    n_obs = nrow(sub)
+  )
+}

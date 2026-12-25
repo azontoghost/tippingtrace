@@ -686,3 +686,258 @@ def estimate_staggered_hysteresis(
         "n_cohorts": int(len(cohorts)),
         "mean_post_att": float(post_vals.mean()) if len(post_vals) else 0.0,
     }
+
+
+def estimate_multithreshold_panel(
+    df: pd.DataFrame,
+    outcome_col: str = "y",
+    shock_col: str = "compound_index",
+    state_col: str = "state_var",
+    unit_col: str = "unit_id",
+    time_col: str = "time_id",
+    n_grid: int = 25,
+    trim: float = 0.15,
+    vcov: str = "cluster_unit",
+) -> dict[str, Any]:
+    """Estimate ordered two-threshold cascading regimes (stable < tau1 <= fragile < tau2 <= collapsed)."""
+    work = df.sort_values([unit_col, time_col]).copy()
+    work["_state_lag"] = work.groupby(unit_col, sort=False)[state_col].shift(1)
+    work = work.dropna(subset=[outcome_col, shock_col, "_state_lag"]).copy()
+
+    state_vals = work["_state_lag"].to_numpy(dtype=np.float64)
+    shock_vals = work[shock_col].to_numpy(dtype=np.float64)
+    grid = np.unique(np.round(np.quantile(state_vals, np.linspace(trim, 1.0 - trim, n_grid)), 8))
+
+    # Step 1: find best single threshold tau_a
+    best_single_ssr = np.inf
+    tau_a = float(grid[0])
+    for tau in grid:
+        w = (state_vals >= tau).astype(np.float64)
+        if w.mean() < 0.08 or w.mean() > 0.92:
+            continue
+        work["_s0"] = (1.0 - w) * shock_vals
+        work["_s1"] = w * shock_vals
+        fit = ols_fe_vcov(work, y_col=outcome_col, x_cols=["_s0", "_s1"], unit_col=unit_col, time_col=time_col, vcov_type=vcov)
+        if fit["ssr"] < best_single_ssr:
+            best_single_ssr = fit["ssr"]
+            tau_a = float(tau)
+
+    # Step 2: refine ordered pair (tau1 < tau2) fixing tau_a and scanning second break, then refining tau_a
+    def _eval_pair(t1: float, t2: float) -> tuple[float, dict[str, Any] | None]:
+        if t1 >= t2:
+            return np.inf, None
+        i_stable = (state_vals < t1).astype(np.float64)
+        i_fragile = ((state_vals >= t1) & (state_vals < t2)).astype(np.float64)
+        i_collapsed = (state_vals >= t2).astype(np.float64)
+        if min(i_stable.mean(), i_fragile.mean(), i_collapsed.mean()) < 0.05:
+            return np.inf, None
+        work["_r_stable"] = i_stable * shock_vals
+        work["_r_fragile"] = i_fragile * shock_vals
+        work["_r_collapsed"] = i_collapsed * shock_vals
+        fit = ols_fe_vcov(
+            work,
+            y_col=outcome_col,
+            x_cols=["_r_stable", "_r_fragile", "_r_collapsed"],
+            unit_col=unit_col,
+            time_col=time_col,
+            vcov_type=vcov,
+        )
+        return float(fit["ssr"]), fit
+
+    best_double_ssr = np.inf
+    best_pair = (tau_a, tau_a)
+    best_fit: dict[str, Any] | None = None
+    for cand in grid:
+        for t1, t2 in ((min(tau_a, float(cand)), max(tau_a, float(cand))),):
+            ssr_c, fit_c = _eval_pair(t1, t2)
+            if ssr_c < best_double_ssr and fit_c is not None:
+                best_double_ssr = ssr_c
+                best_pair = (t1, t2)
+                best_fit = fit_c
+
+    # Refinement pass around the first selected threshold
+    anchor_hi = best_pair[1]
+    for cand in grid:
+        if float(cand) >= anchor_hi:
+            continue
+        ssr_c, fit_c = _eval_pair(float(cand), anchor_hi)
+        if ssr_c < best_double_ssr and fit_c is not None:
+            best_double_ssr = ssr_c
+            best_pair = (float(cand), anchor_hi)
+            best_fit = fit_c
+
+    if best_fit is None:
+        raise ValueError("No valid ordered threshold pair (tau1 < tau2) satisfied minimum regime support.")
+
+    f_double = float(((best_single_ssr - best_double_ssr) / max(best_double_ssr / max(best_fit["n_obs"] - 3, 1), 1e-12)))
+    return {
+        "tau1_hat": float(best_pair[0]),
+        "tau2_hat": float(best_pair[1]),
+        "regime_betas": {
+            "stable": float(best_fit["beta"][0]),
+            "fragile": float(best_fit["beta"][1]),
+            "collapsed": float(best_fit["beta"][2]),
+        },
+        "se": {
+            "stable": float(best_fit["se"][0]),
+            "fragile": float(best_fit["se"][1]),
+            "collapsed": float(best_fit["se"][2]),
+        },
+        "p_value": {
+            "stable": float(best_fit["p_value"][0]),
+            "fragile": float(best_fit["p_value"][1]),
+            "collapsed": float(best_fit["p_value"][2]),
+        },
+        "rss_single": float(best_single_ssr),
+        "rss_double": float(best_double_ssr),
+        "f_stat_double_vs_single": f_double,
+        "n_obs": int(best_fit["n_obs"]),
+    }
+
+
+def estimate_interactive_fe(
+    df: pd.DataFrame,
+    outcome_col: str = "y",
+    x_cols: tuple[str, ...] | list[str] = ("compound_index",),
+    unit_col: str = "unit_id",
+    time_col: str = "time_id",
+    n_factors: int = 2,
+    max_iter: int = 200,
+    tol: float = 1e-6,
+    vcov: str = "cluster_unit",
+) -> dict[str, Any]:
+    """Bai (2009) iterative SVD factor-augmented fixed-effects estimator absorbing lambda_i' f_t."""
+    x_list = list(x_cols)
+    sub = df[[unit_col, time_col, outcome_col] + x_list].dropna().copy()
+    units = sorted(sub[unit_col].astype(str).unique().tolist())
+    times = sorted(sub[time_col].unique().tolist())
+    u_map = {u: i for i, u in enumerate(units)}
+    t_map = {t: j for j, t in enumerate(times)}
+    u_idx = sub[unit_col].astype(str).map(u_map).to_numpy(dtype=np.int64)
+    t_idx = sub[time_col].map(t_map).to_numpy(dtype=np.int64)
+    n_u, n_t = len(units), len(times)
+    r = max(1, min(int(n_factors), min(n_u, n_t) - 1))
+
+    y_raw = sub[outcome_col].to_numpy(dtype=np.float64)
+    X_raw = sub[x_list].to_numpy(dtype=np.float64)
+    y_dm = demean_twoway_fe(y_raw, u_idx, t_idx)
+    X_dm = demean_twoway_fe(X_raw, u_idx, t_idx)
+
+    beta = np.linalg.lstsq(X_dm, y_dm, rcond=None)[0]
+    factor_mat = np.zeros((n_u, n_t), dtype=np.float64)
+    singular_vals = np.zeros(r, dtype=np.float64)
+    total_var = 1.0
+    converged = False
+    iters = 0
+
+    for it in range(1, max_iter + 1):
+        iters = it
+        resid = y_dm - X_dm @ beta
+        E = np.zeros((n_u, n_t), dtype=np.float64)
+        E[u_idx, t_idx] = resid
+        U, s, Vt = np.linalg.svd(E, full_matrices=False)
+        singular_vals = s[:r]
+        total_var = float(np.sum(s ** 2)) if len(s) else 1.0
+        factor_mat = (U[:, :r] * s[:r]) @ Vt[:r, :]
+        f_obs = factor_mat[u_idx, t_idx]
+
+        y_adj = demean_twoway_fe(y_dm - f_obs, u_idx, t_idx)
+        beta_new = np.linalg.lstsq(X_dm, y_adj, rcond=None)[0]
+        if float(np.max(np.abs(beta_new - beta))) < tol:
+            beta = beta_new
+            converged = True
+            break
+        beta = beta_new
+
+    f_obs = factor_mat[u_idx, t_idx]
+    y_final = demean_twoway_fe(y_dm - f_obs, u_idx, t_idx)
+    resid_final = y_final - X_dm @ beta
+    bread = np.linalg.pinv(X_dm.T @ X_dm)
+    V, df_t = compute_vcov_from_demeaned(
+        X_tilde=X_dm,
+        resid=resid_final,
+        unit_codes=u_idx,
+        time_codes=t_idx,
+        vcov_type=vcov,
+        bread=bread,
+    )
+    se = np.sqrt(np.maximum(np.diag(V), 0.0))
+    t_stat = np.where(se > 1e-15, beta / se, 0.0)
+    p_val = 2.0 * stats.t.sf(np.abs(t_stat), df=df_t)
+    var_ratio = float(np.sum(singular_vals ** 2) / max(total_var, 1e-12))
+
+    return {
+        "terms": x_list,
+        "beta": beta,
+        "se": se,
+        "t_stat": t_stat,
+        "p_value": p_val,
+        "singular_values": singular_vals,
+        "variance_explained_ratio": var_ratio,
+        "n_factors": r,
+        "iterations": iters,
+        "converged": converged,
+        "n_obs": len(sub),
+    }
+
+
+def estimate_endogenous_threshold_cf(
+    df: pd.DataFrame,
+    outcome_col: str = "y",
+    shock_col: str = "compound_index",
+    state_col: str = "state_var",
+    state_iv_col: str = "origin_shock",
+    unit_col: str = "unit_id",
+    time_col: str = "time_id",
+    tau: float = 0.65,
+    vcov: str = "cluster_unit",
+) -> dict[str, Any]:
+    """Two-step control-function correction for endogenous threshold state variable."""
+    work = df.sort_values([unit_col, time_col]).copy()
+    work["_state_lag"] = work.groupby(unit_col, sort=False)[state_col].shift(1)
+    work["_iv_lag"] = work.groupby(unit_col, sort=False)[state_iv_col].shift(1)
+    work = work.dropna(subset=[outcome_col, shock_col, "_state_lag", "_iv_lag"]).copy()
+
+    fs = ols_fe_vcov(work, y_col="_state_lag", x_cols=["_iv_lag"], unit_col=unit_col, time_col=time_col, vcov_type=vcov)
+    work["_v_hat"] = fs["resid"]
+    ind = (work["_state_lag"] >= tau).astype(np.float64)
+    work["_shock_low"] = (1.0 - ind) * work[shock_col].to_numpy(dtype=np.float64)
+    work["_shock_high"] = ind * work[shock_col].to_numpy(dtype=np.float64)
+    work["_v_high"] = ind * work["_v_hat"]
+
+    # First-stage F-stat for excluded state IV
+    u_c = pd.Categorical(work[unit_col]).codes
+    t_c = pd.Categorical(work[time_col]).codes
+    z_dm = demean_twoway_fe(work["_state_lag"].to_numpy(dtype=np.float64), u_c, t_c)
+    ssr_r = float(np.sum(z_dm ** 2))
+    ssr_u = float(fs["ssr"])
+    df_fs = max(fs["n_obs"] - len(np.unique(u_c)) - len(np.unique(t_c)) - 1, 1)
+    fs_f = float(((ssr_r - ssr_u) / 1.0) / max(ssr_u / df_fs, 1e-12))
+
+    ss = ols_fe_vcov(
+        work,
+        y_col=outcome_col,
+        x_cols=["_shock_low", "_shock_high", "_v_hat", "_v_high"],
+        unit_col=unit_col,
+        time_col=time_col,
+        vcov_type=vcov,
+    )
+    # Joint Wald F-test on control-function terms (_v_hat, _v_high) for state endogeneity
+    R_cf = np.zeros((2, 4), dtype=np.float64)
+    R_cf[0, 2] = 1.0
+    R_cf[1, 3] = 1.0
+    b_cf = R_cf @ ss["beta"]
+    V_cf = R_cf @ ss["vcov"] @ R_cf.T
+    wald_cf = float(b_cf.T @ np.linalg.pinv(V_cf) @ b_cf) / 2.0
+    cf_p = float(stats.f.sf(max(wald_cf, 0.0), 2, ss["df_t"]))
+
+    return {
+        "beta_low": float(ss["beta"][0]),
+        "se_low": float(ss["se"][0]),
+        "beta_high": float(ss["beta"][1]),
+        "se_high": float(ss["se"][1]),
+        "cf_endogeneity_p": cf_p,
+        "first_stage_f": fs_f,
+        "tau": float(tau),
+        "n_obs": int(ss["n_obs"]),
+    }

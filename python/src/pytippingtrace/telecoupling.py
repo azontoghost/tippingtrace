@@ -480,3 +480,177 @@ def recenter_shift_share_iv(
         "mean_expected_exposure": float(np.mean(expected_exp)),
         "hub_centrality_corr": hub_corr,
     }
+
+
+def build_conley_distance_kernel(
+    coords_df: pd.DataFrame,
+    unit_col: str = "unit_id",
+    lat_col: str = "lat",
+    lon_col: str = "lon",
+    cutoff_km: float = 500.0,
+    kernel: str = "bartlett",
+) -> pd.DataFrame:
+    """Build geodesic Haversine distance-decay spatial HAC weights (src_unit_id, dst_unit_id, weight, distance_km)."""
+    sub = coords_df[[unit_col, lat_col, lon_col]].drop_duplicates(subset=[unit_col]).reset_index(drop=True)
+    units = sub[unit_col].astype(str).tolist()
+    lat = np.radians(sub[lat_col].to_numpy(dtype=np.float64))
+    lon = np.radians(sub[lon_col].to_numpy(dtype=np.float64))
+
+    dlat = lat[:, None] - lat[None, :]
+    dlon = lon[:, None] - lon[None, :]
+    a = np.sin(dlat / 2.0) ** 2 + np.cos(lat[:, None]) * np.cos(lat[None, :]) * (np.sin(dlon / 2.0) ** 2)
+    c = 2.0 * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
+    dist_km = 6371.0088 * c
+
+    rows: list[dict[str, Any]] = []
+    n = len(units)
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                continue
+            d = float(dist_km[i, j])
+            if d <= cutoff_km:
+                if kernel == "uniform":
+                    w = 1.0
+                elif kernel == "bartlett":
+                    w = max(0.0, 1.0 - d / max(cutoff_km, 1e-12))
+                else:
+                    raise ValueError(f"Unsupported kernel '{kernel}'; choose 'bartlett' or 'uniform'.")
+                if w > 0.0:
+                    rows.append(
+                        {
+                            "source_id": units[j],
+                            "target_id": units[i],
+                            "weight": float(w),
+                            "distance_km": d,
+                        }
+                    )
+    return pd.DataFrame(rows, columns=["source_id", "target_id", "weight", "distance_km"])
+
+
+def build_multiplex_weights(
+    layer_dfs: list[pd.DataFrame],
+    layer_weights: list[float] | None = None,
+    row_normalize: bool = True,
+) -> pd.DataFrame:
+    """Combine multiple sparse network layers into a composite weights_sparse DataFrame."""
+    if not layer_dfs:
+        raise ValueError("layer_dfs must contain at least one weights DataFrame.")
+    if layer_weights is None:
+        alpha = [1.0 / len(layer_dfs)] * len(layer_dfs)
+    else:
+        if len(layer_weights) != len(layer_dfs):
+            raise ValueError("layer_weights length must match layer_dfs.")
+        alpha = [float(w) for w in layer_weights]
+        if any(w < 0.0 for w in alpha) or sum(alpha) <= 0.0:
+            raise ValueError("layer_weights must be non-negative with positive sum.")
+
+    combined_parts: list[pd.DataFrame] = []
+    for df_l, w_l in zip(layer_dfs, alpha):
+        part = df_l[["source_id", "target_id", "weight"]].copy()
+        part["source_id"] = part["source_id"].astype(str)
+        part["target_id"] = part["target_id"].astype(str)
+        part["weight"] = part["weight"].astype(np.float64) * w_l
+        combined_parts.append(part)
+
+    merged = (
+        pd.concat(combined_parts, ignore_index=True)
+        .groupby(["source_id", "target_id"], as_index=False)["weight"]
+        .sum()
+    )
+    merged = merged[merged["weight"] > 0.0].copy()
+    if row_normalize and len(merged) > 0:
+        row_sums = merged.groupby("target_id")["weight"].transform("sum")
+        merged["weight"] = np.where(row_sums > 0.0, merged["weight"] / row_sums, 0.0)
+    return merged.reset_index(drop=True)
+
+
+def estimate_cascading_spillover_iv(
+    df: pd.DataFrame,
+    weights_df: pd.DataFrame,
+    outcome_col: str = "y",
+    shock_col: str = "compound_index",
+    origin_iv_col: str = "origin_shock",
+    state_col: str = "state_var",
+    tau: float = 0.65,
+    unit_col: str = "unit_id",
+    time_col: str = "time_id",
+    vcov: str = "cluster_unit",
+) -> dict[str, Any]:
+    """Estimate state-dependent neighbor contagion: spillover amplifies when connected neighbors cross tau."""
+    work = df.sort_values([unit_col, time_col]).copy()
+    unit_ids = sorted(work[unit_col].astype(str).unique().tolist())
+    W, unit_ids = build_weights_sparse(weights_df, unit_ids=unit_ids, row_normalize=True)
+    W_sym = 0.5 * (W + W.T)
+
+    work["_state_lag"] = work.groupby(unit_col, sort=False)[state_col].shift(1)
+    work["_tipped_neighbor_s"] = np.where(work["_state_lag"] >= tau, work[shock_col], 0.0)
+    work["_tipped_neighbor_z"] = np.where(work["_state_lag"] >= tau, work[origin_iv_col], 0.0)
+
+    work["_wx_calm"] = _compute_network_exposure(work, shock_col, W, unit_ids, unit_col, time_col)
+    work["_wz_calm"] = _compute_network_exposure(work, origin_iv_col, W, unit_ids, unit_col, time_col)
+    work["_wx_tipped"] = _compute_network_exposure(work, "_tipped_neighbor_s", W, unit_ids, unit_col, time_col)
+    work["_wz_tipped"] = _compute_network_exposure(work, "_tipped_neighbor_z", W, unit_ids, unit_col, time_col)
+
+    sub = work[[outcome_col, shock_col, "_wx_calm", "_wx_tipped", "_wz_calm", "_wz_tipped", "_state_lag", unit_col, time_col]].dropna().copy()
+    u_codes = pd.Categorical(sub[unit_col]).codes
+    t_codes = pd.Categorical(sub[time_col]).codes
+
+    y_t = demean_twoway_fe(sub[outcome_col].to_numpy(dtype=np.float64), u_codes, t_codes)
+    X_t = demean_twoway_fe(sub[[shock_col, "_wx_calm", "_wx_tipped"]].to_numpy(dtype=np.float64), u_codes, t_codes)
+    Z_t = demean_twoway_fe(sub[[shock_col, "_wz_calm", "_wz_tipped"]].to_numpy(dtype=np.float64), u_codes, t_codes)
+
+    Pi = np.linalg.pinv(Z_t.T @ Z_t) @ (Z_t.T @ X_t)
+    X_hat = Z_t @ Pi
+    XhX = X_hat.T @ X_t
+    bread = np.linalg.pinv(XhX)
+    beta = bread @ (X_hat.T @ y_t)
+    resid = y_t - X_t @ beta
+
+    vcov_mapped = "spatial_hac" if vcov == "conley_hac" else vcov
+    V, df_t = compute_vcov_from_demeaned(
+        X_tilde=X_hat,
+        resid=resid,
+        unit_codes=u_codes,
+        time_codes=t_codes,
+        vcov_type=vcov_mapped,
+        bread=bread,
+        W_sym=W_sym,
+        unit_ids_order=unit_ids,
+        unit_str_col=sub[unit_col].astype(str).to_numpy(),
+    )
+    se = np.sqrt(np.maximum(np.diag(V), 0.0))
+    t_stat = np.where(se > 1e-15, beta / se, 0.0)
+    p_val = 2.0 * stats.t.sf(np.abs(t_stat), df=df_t)
+
+    # First-stage F on the cascading amplification term
+    X_ex = Z_t[:, [0]]
+    Z_excl = Z_t[:, 1:]
+    endog_t = X_t[:, 2]
+    P_ex = X_ex @ np.linalg.pinv(X_ex.T @ X_ex) @ X_ex.T
+    endog_r = endog_t - P_ex @ endog_t
+    Z_r = Z_excl - P_ex @ Z_excl
+    b_fs = np.linalg.pinv(Z_r.T @ Z_r) @ (Z_r.T @ endog_r)
+    ssr_r = float(np.sum(endog_r ** 2))
+    ssr_u = float(np.sum((endog_r - Z_r @ b_fs) ** 2))
+    df_fs = max(len(sub) - len(np.unique(u_codes)) - len(np.unique(t_codes)) - 3, 1)
+    fs_f = float(((ssr_r - ssr_u) / 2.0) / max(ssr_u / df_fs, 1e-12))
+
+    return {
+        "beta_own": float(beta[0]),
+        "beta_spillover_calm": float(beta[1]),
+        "beta_spillover_tipped_amplification": float(beta[2]),
+        "se": {
+            "own": float(se[0]),
+            "spillover_calm": float(se[1]),
+            "spillover_tipped_amplification": float(se[2]),
+        },
+        "p_value": {
+            "own": float(p_val[0]),
+            "spillover_calm": float(p_val[1]),
+            "spillover_tipped_amplification": float(p_val[2]),
+        },
+        "first_stage_f": fs_f,
+        "tau": float(tau),
+        "n_obs": int(len(sub)),
+    }

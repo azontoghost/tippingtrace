@@ -31,9 +31,14 @@
           </g>
           <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,sans-serif" font-size="11">
             <text x="68" y="15">tippingtrace certified</text>
-            <text x="216" y="15">Py=R=Stata &lt; 1e-14 · v1.1</text>
+            <text x="216" y="15">Py=R=Stata &lt; 1e-14 · v2.0</text>
           </g>
         </svg>
+        <div class="launch-badges">
+          <a class="lbadge lbadge-colab" href="https://colab.research.google.com/" target="_blank" rel="noopener">Open in Colab</a>
+          <a class="lbadge lbadge-binder" href="https://mybinder.org/" target="_blank" rel="noopener">Launch Binder</a>
+          <a class="lbadge lbadge-codespace" href="https://github.com/codespaces" target="_blank" rel="noopener">GitHub Codespaces</a>
+        </div>
       </div>
       <h1>Causal Compound-Risk, Regime-Tipping &amp; Telecoupled Spillover Econometrics</h1>
       <p class="lead">
@@ -143,8 +148,51 @@
           </div>
 
           <div class="score-bar" id="live-scorecard"></div>
+
+          <div class="split-compare" id="split-compare">
+            <div class="split-card">
+              <div class="split-tag">Naive Linear TWFE</div>
+              <div class="split-val" id="cmp-linear-val">-0.25</div>
+              <div class="split-sub">Pools calm &amp; tipped regimes; omits network &amp; rebound leakage</div>
+            </div>
+            <div class="split-card split-card-tt">
+              <div class="split-tag">tippingtrace (Regime + Spillover)</div>
+              <div class="split-val" id="cmp-tt-val">-0.64</div>
+              <div class="split-sub" id="cmp-underest">Tail damage underestimated by 60.9% under linear TWFE</div>
+            </div>
+          </div>
         </div>
       </div>
+    </section>
+
+    <section id="global-map">
+      <h2>Global Empirical Fragility &amp; Telecoupling Map (37 World Bank Economies)</h2>
+      <p class="sub">
+        Hover or click any economy from the 1991–2022 World Bank panel to inspect pre-shock EWS fragility, regime-crossing status, and directed agricultural trade-gravity spillover arcs.
+      </p>
+      <div class="map-wrap">
+        <svg id="svg-world-map" viewBox="0 0 840 400" role="img" aria-label="Global Fragility and Telecoupling Map"></svg>
+        <div class="map-info" id="map-info">Hover over a node to inspect country fragility and trade-spillover links.</div>
+      </div>
+    </section>
+
+    <section id="eq-inspector">
+      <h2>Interactive Equation-to-Code Inspector</h2>
+      <p class="sub">Click any term in the unified tipping and telecoupling specification to inspect its Python, R, and Stata implementation and identification assumption.</p>
+      <div class="eq-bar" id="eq-bar">
+        <span class="eq-static">y<sub>i,t+h</sub> = </span>
+        <button class="eq-term active" data-term="beta_low">&beta;<sub>low,h</sub>(1&minus;I<sub>i,t&minus;1</sub>)S<sub>it</sub></button>
+        <span class="eq-static"> + </span>
+        <button class="eq-term" data-term="beta_high">&beta;<sub>high,h</sub>I<sub>i,t&minus;1</sub>S<sub>it</sub></button>
+        <span class="eq-static"> + </span>
+        <button class="eq-term" data-term="spillover">&gamma;<sub>1</sub>(W S<sub>t</sub>)<sub>i</sub></button>
+        <span class="eq-static"> + </span>
+        <button class="eq-term" data-term="ks">K<sub>S</sub> (Spatial HAC)</button>
+        <span class="eq-static"> + </span>
+        <button class="eq-term" data-term="rebound">R<sub>it</sub> (Rebound)</button>
+        <span class="eq-static"> + &alpha;<sub>i</sub> + &delta;<sub>t</sub> + &epsilon;<sub>i,t+h</sub></span>
+      </div>
+      <div class="eq-detail" id="eq-detail"></div>
     </section>
 
     <section id="explainers">
@@ -201,7 +249,7 @@
   author  = {Sarkodie, Samuel Asumadu},
   title   = {tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics},
   year    = {2026},
-  version = {1.1.0},
+  version = {2.0.0},
   url     = {https://orcid.org/0000-0001-5035-5983}
 }</pre>
       </div>

@@ -8,6 +8,8 @@ data/raw/
 data/empirical/
 data/interim/
 data/output/
+# Build, test & Stata temp artifacts
+_cert_tmp/
 .r_lib/
 *private*
 *confidential*

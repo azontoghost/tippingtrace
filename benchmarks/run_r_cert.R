@@ -42,6 +42,9 @@ summary_df <- data.frame(
   first_stage_f = iv_res$first_stage_f,
   weak_iv_flag = iv_res$weak_iv_flag,
   conservation_residual = reb$summary$conservation_residual,
+  ar_p_zero = iv_res$anderson_rubin$ar_p_value_zero,
+  ar_ci_low = iv_res$anderson_rubin$ar_ci_low,
+  ar_ci_high = iv_res$anderson_rubin$ar_ci_high,
   stringsAsFactors = FALSE
 )
 utils::write.csv(summary_df, file.path(cert_dir, "r_summary.csv"), row.names = FALSE)

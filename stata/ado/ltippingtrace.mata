@@ -453,4 +453,83 @@ void tt_run_iv2sls_stata(string scalar yname, string scalar xnames, string scala
     tt_run_iv2sls_stata_ext(yname, xnames, znames, uname, tname, touse, vcov_type, exog_dim, "", "", 2, 0.35)
 }
 
+void tt_anderson_rubin_mata(string scalar yname, string scalar xnames, string scalar znames, string scalar uname, string scalar tname,
+                            string scalar touse, real scalar exog_dim, real scalar center, real scalar half_width,
+                            real scalar grid_points, real scalar alpha)
+{
+    real matrix data, X, Z, X_t, Z_t, X_ex, Z_excl, P_ex, Z_r, P_z
+    real colvector y, y_t, u_idx, t_idx, endog_1, y_r, x_r, grid, f_vals, u0, proj_u, in_idx
+    real scalar n, kx, kz, k_ex, k_z, df1, df2, f_crit, f_zero, p_zero, i, b0, ssr_p, ssr_perp, ci_lo, ci_hi, bounded, n_in
+    string rowvector xvars, zvars
+
+    xvars = tokens(xnames)
+    zvars = tokens(znames)
+    kx = cols(xvars)
+    kz = cols(zvars)
+    data = st_data(., (yname, xvars, zvars, uname, tname), touse)
+    n = rows(data)
+    y = data[., 1]
+    X = data[., 2..(kx + 1)]
+    Z = data[., (kx + 2)..(kx + kz + 1)]
+    u_idx = _tt_dense_index(data[., kx + kz + 2])
+    t_idx = _tt_dense_index(data[., kx + kz + 3])
+
+    y_t = tt_demean_fe(y, u_idx, t_idx, 1e-12, 2000)
+    X_t = tt_demean_fe(X, u_idx, t_idx, 1e-12, 2000)
+    Z_t = tt_demean_fe(Z, u_idx, t_idx, 1e-12, 2000)
+
+    endog_1 = X_t[., exog_dim + 1]
+    Z_excl = Z_t[., (exog_dim + 1)..kz]
+    if (exog_dim > 0) {
+        X_ex = Z_t[., 1..exog_dim]
+        P_ex = X_ex * pinv(cross(X_ex, X_ex)) * X_ex'
+        y_r = y_t - P_ex * y_t
+        x_r = endog_1 - P_ex * endog_1
+        Z_r = Z_excl - P_ex * Z_excl
+        k_ex = exog_dim
+    }
+    else {
+        y_r = y_t
+        x_r = endog_1
+        Z_r = Z_excl
+        k_ex = 0
+    }
+
+    k_z = cols(Z_r)
+    P_z = Z_r * pinv(cross(Z_r, Z_r)) * Z_r'
+    df1 = max((k_z, 1))
+    df2 = max((n - k_ex - k_z, 1))
+    f_crit = invFtail(df1, df2, alpha)
+
+    u0 = y_r
+    proj_u = P_z * u0
+    ssr_p = sum(proj_u :^ 2)
+    ssr_perp = sum((u0 - proj_u) :^ 2)
+    f_zero = (ssr_p / df1) / max((ssr_perp / df2, 1e-12))
+    p_zero = Ftail(df1, df2, f_zero)
+
+    grid = rangen(center - half_width, center + half_width, grid_points)
+    f_vals = J(grid_points, 1, .)
+    for (i = 1; i <= grid_points; i++) {
+        b0 = grid[i]
+        u0 = y_r - b0 * x_r
+        proj_u = P_z * u0
+        ssr_p = sum(proj_u :^ 2)
+        ssr_perp = sum((u0 - proj_u) :^ 2)
+        f_vals[i] = (ssr_p / df1) / max((ssr_perp / df2, 1e-12))
+    }
+
+    in_idx = select(grid, f_vals :<= f_crit)
+    n_in = rows(in_idx)
+    bounded = (n_in > 0 & n_in < grid_points)
+    ci_lo = (n_in > 0 ? in_idx[1] : .)
+    ci_hi = (n_in > 0 ? in_idx[n_in] : .)
+
+    st_numscalar("r(ar_p_zero)", p_zero)
+    st_numscalar("r(ar_f_zero)", f_zero)
+    st_numscalar("r(ar_ci_low)", ci_lo)
+    st_numscalar("r(ar_ci_high)", ci_hi)
+    st_numscalar("r(ar_bounded)", bounded)
+}
+
 end

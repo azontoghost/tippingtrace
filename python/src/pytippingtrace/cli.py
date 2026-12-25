@@ -50,6 +50,15 @@ def main(argv: list[str] | None = None) -> int:
     p_app.add_argument("--out-dir", required=True)
     p_app.add_argument("--run-id", default="")
 
+    p_init = sub.add_parser("init", help="Scaffold a journal-ready polyglot replication workspace")
+    p_init.add_argument("project_dir")
+    p_init.add_argument("--name", default="my_tipping_study")
+
+    p_pb = sub.add_parser("policy-brief", help="Generate a 1-page executive policy brief from summary JSON")
+    p_pb.add_argument("--input", required=True)
+    p_pb.add_argument("--out-dir", required=True)
+    p_pb.add_argument("--run-id", default="")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "benchmark":
@@ -118,6 +127,29 @@ def main(argv: list[str] | None = None) -> int:
 
         app = generate_online_appendix(args.out_dir, run_id=args.run_id)
         print(json.dumps({"status": "ok", "online_appendix_tex": str(app)}))
+        return 0
+
+    if args.cmd == "init":
+        from .scaffold import scaffold_project
+
+        res = scaffold_project(args.project_dir, project_name=args.name)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if args.cmd == "policy-brief":
+        from .policy_brief import generate_policy_brief
+
+        with Path(args.input).open("r", encoding="utf-8") as fh:
+            summary_data = json.load(fh)
+        out_p = Path(args.out_dir)
+        res = generate_policy_brief(
+            summary_data,
+            html_path=out_p / "policy_brief.html",
+            md_path=out_p / "policy_brief.md",
+            tex_path=out_p / "policy_brief.tex",
+            run_id=args.run_id,
+        )
+        print(json.dumps({"status": "ok", "outputs": res}, indent=2))
         return 0
 
     return 1

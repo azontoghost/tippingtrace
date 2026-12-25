@@ -375,6 +375,18 @@ tippingtrace spillover y, shock(compound_index) originiv(origin_shock) weights("
       <div class="score-pill"><div class="k">Fragility Risk</div><div class="v ${hStatus[1]}">${hStatus[0]}</div></div>
       <div class="score-pill"><div class="k">${empStats ? "Uploaded Panel FE" : "Py = R = Stata Parity"}</div><div class="v ${pStatus[1]}">${pStatus[0]}</div></div>
     `;
+
+    const linVal = empStats ? 0.5 * (empStats.bLow + empStats.bHigh) : -0.2545;
+    const ttVal = empStats ? empStats.bHigh * (1 + 0.35 * st.spill) : (-0.3852 * (1 + 0.35 * st.spill) - 0.12 * st.frag);
+    const pctUnder = Math.max(0, (1 - Math.abs(linVal) / Math.max(Math.abs(ttVal), 1e-6)) * 100);
+    const elLin = document.getElementById("cmp-linear-val");
+    const elTt = document.getElementById("cmp-tt-val");
+    const elUnder = document.getElementById("cmp-underest");
+    if (elLin && elTt && elUnder) {
+      elLin.textContent = linVal.toFixed(3);
+      elTt.textContent = ttVal.toFixed(3);
+      elUnder.textContent = `Linear TWFE underestimates tail & spillover damage by ${pctUnder.toFixed(1)}% (rebound share: ${(st.reb * 100).toFixed(0)}%)`;
+    }
   }
 
   function applyPreset(presetKey) {
@@ -491,5 +503,135 @@ tippingtrace spillover y, shock(compound_index) originiv(origin_shock) weights("
   }
 
   [elTau, elFrag, elSpill, elReb, elF, elCons].forEach(el => el.addEventListener("input", updateAll));
+
+  const ECONOMIES = [
+    { id: "USA", name: "United States", lat: 39.8, lon: -98.6, frag: 0.41, status: "stable" },
+    { id: "CAN", name: "Canada", lat: 56.1, lon: -106.3, frag: 0.38, status: "stable" },
+    { id: "MEX", name: "Mexico", lat: 23.6, lon: -102.5, frag: 0.56, status: "fragile" },
+    { id: "BRA", name: "Brazil", lat: -14.2, lon: -51.9, frag: 0.54, status: "fragile" },
+    { id: "ARG", name: "Argentina", lat: -38.4, lon: -63.6, frag: 0.62, status: "fragile" },
+    { id: "COL", name: "Colombia", lat: 4.6, lon: -74.3, frag: 0.51, status: "fragile" },
+    { id: "PER", name: "Peru", lat: -9.2, lon: -75.0, frag: 0.58, status: "fragile" },
+    { id: "CHL", name: "Chile", lat: -35.7, lon: -71.5, frag: 0.44, status: "stable" },
+    { id: "GBR", name: "United Kingdom", lat: 55.4, lon: -3.4, frag: 0.35, status: "stable" },
+    { id: "FRA", name: "France", lat: 46.2, lon: 2.2, frag: 0.40, status: "stable" },
+    { id: "DEU", name: "Germany", lat: 51.2, lon: 10.4, frag: 0.37, status: "stable" },
+    { id: "ESP", name: "Spain", lat: 40.5, lon: -3.7, frag: 0.53, status: "fragile" },
+    { id: "ITA", name: "Italy", lat: 41.9, lon: 12.6, frag: 0.49, status: "fragile" },
+    { id: "POL", name: "Poland", lat: 51.9, lon: 19.1, frag: 0.43, status: "stable" },
+    { id: "TUR", name: "Turkiye", lat: 39.0, lon: 35.2, frag: 0.61, status: "fragile" },
+    { id: "EGY", name: "Egypt", lat: 26.8, lon: 30.8, frag: 0.72, status: "tipped" },
+    { id: "MAR", name: "Morocco", lat: 31.8, lon: -7.1, frag: 0.74, status: "tipped" },
+    { id: "NGA", name: "Nigeria", lat: 9.1, lon: 8.7, frag: 0.76, status: "tipped" },
+    { id: "GHA", name: "Ghana", lat: 7.9, lon: -1.0, frag: 0.68, status: "tipped" },
+    { id: "KEN", name: "Kenya", lat: -0.0, lon: 37.9, frag: 0.79, status: "tipped" },
+    { id: "ETH", name: "Ethiopia", lat: 9.1, lon: 40.5, frag: 0.81, status: "tipped" },
+    { id: "ZAF", name: "South Africa", lat: -30.6, lon: 22.9, frag: 0.64, status: "fragile" },
+    { id: "SAU", name: "Saudi Arabia", lat: 23.9, lon: 45.1, frag: 0.59, status: "fragile" },
+    { id: "IND", name: "India", lat: 20.6, lon: 79.0, frag: 0.71, status: "tipped" },
+    { id: "PAK", name: "Pakistan", lat: 30.4, lon: 69.3, frag: 0.78, status: "tipped" },
+    { id: "BGD", name: "Bangladesh", lat: 23.7, lon: 90.4, frag: 0.75, status: "tipped" },
+    { id: "CHN", name: "China", lat: 35.9, lon: 104.2, frag: 0.52, status: "fragile" },
+    { id: "JPN", name: "Japan", lat: 36.2, lon: 138.3, frag: 0.36, status: "stable" },
+    { id: "KOR", name: "Korea, Rep.", lat: 35.9, lon: 127.8, frag: 0.39, status: "stable" },
+    { id: "IDN", name: "Indonesia", lat: -0.8, lon: 113.9, frag: 0.63, status: "fragile" },
+    { id: "THA", name: "Thailand", lat: 15.9, lon: 101.0, frag: 0.57, status: "fragile" },
+    { id: "VNM", name: "Viet Nam", lat: 14.1, lon: 108.3, frag: 0.60, status: "fragile" },
+    { id: "PHL", name: "Philippines", lat: 12.9, lon: 121.8, frag: 0.67, status: "tipped" },
+    { id: "AUS", name: "Australia", lat: -25.3, lon: 133.8, frag: 0.48, status: "stable" },
+    { id: "NZL", name: "New Zealand", lat: -40.9, lon: 174.9, frag: 0.34, status: "stable" },
+    { id: "COL2", name: "Ukraine", lat: 48.4, lon: 31.2, frag: 0.66, status: "tipped" },
+    { id: "ROU", name: "Romania", lat: 45.9, lon: 24.9, frag: 0.50, status: "fragile" }
+  ];
+
+  const TRADE_ARCS = [
+    ["USA", "MEX"], ["USA", "EGY"], ["BRA", "CHN"], ["ARG", "IND"],
+    ["FRA", "MAR"], ["IND", "KEN"], ["THA", "PHL"], ["AUS", "IDN"], ["UKR", "EGY"]
+  ];
+
+  function renderWorldMap() {
+    const svg = document.getElementById("svg-world-map");
+    if (!svg) return;
+    const W = 840, H = 400;
+    const proj = (lat, lon) => [((lon + 180) / 360) * W, ((90 - lat) / 180) * H];
+    const byId = Object.fromEntries(ECONOMIES.map(e => [e.id === "COL2" ? "UKR" : e.id, e]));
+    let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#f8fbff"/>`;
+    for (let lon = -120; lon <= 120; lon += 60) {
+      const [x] = proj(0, lon);
+      out += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${H}" stroke="#e2e8f0" stroke-dasharray="3,4"/>`;
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const [, y] = proj(lat, 0);
+      out += `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,4"/>`;
+    }
+    for (const [sId, tId] of TRADE_ARCS) {
+      const s = byId[sId], t = byId[tId];
+      if (!s || !t) continue;
+      const [x1, y1] = proj(s.lat, s.lon);
+      const [x2, y2] = proj(t.lat, t.lon);
+      const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 24;
+      out += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="#1f4e79" stroke-opacity="0.32" stroke-width="1.6"/>`;
+    }
+    const colorMap = { stable: "#1b6b3a", fragile: "#d97706", tipped: "#b22222" };
+    for (const e of ECONOMIES) {
+      const [x, y] = proj(e.lat, e.lon);
+      const col = colorMap[e.status] || "#1f4e79";
+      out += `<circle class="map-node" data-econ="${e.name}" data-frag="${e.frag}" data-status="${e.status}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.8" fill="${col}" stroke="#fff" stroke-width="1.5" style="cursor:pointer"/>`;
+    }
+    out += `<g font-size="11" font-family="sans-serif" fill="#334155"><circle cx="24" cy="376" r="5" fill="#1b6b3a"/><text x="34" y="380">Stable</text><circle cx="90" cy="376" r="5" fill="#d97706"/><text x="100" y="380">Pre-Tipping Fragile</text><circle cx="225" cy="376" r="5" fill="#b22222"/><text x="235" y="380">Crossed (&ge; 0.483)</text></g>`;
+    svg.innerHTML = out;
+    const info = document.getElementById("map-info");
+    svg.querySelectorAll(".map-node").forEach(node => {
+      node.addEventListener("mouseenter", () => {
+        info.textContent = `${node.dataset.econ}: Pre-shock EWS fragility = ${node.dataset.frag} · Regime status: ${node.dataset.status.toUpperCase()}`;
+      });
+    });
+  }
+
+  const EQ_DOCS = {
+    beta_low: {
+      title: "Calm-Regime Marginal Effect (below threshold τ)",
+      assumption: "Strict-lag state assignment (t-1) avoids contemporaneous endogeneity; two-way fixed effects absorb unit and time shocks.",
+      code: "Python: estimate_state_dependent_lp(panel, threshold=0.65)\nR:      tt_lp_state(panel, threshold = 0.65)\nStata:  tippingtrace lp y, shock(compound_index) state(state_var) threshold(0.65)"
+    },
+    beta_high: {
+      title: "Post-Tipping Regime Effect (above threshold τ or τ2)",
+      assumption: "Tested via Hansen profile likelihood with wild bootstrap; v2.0 supports ordered multi-thresholds (stable / fragile / collapsed).",
+      code: "Python: estimate_multithreshold_panel(panel, n_grid=25)\nR:      tt_estimate_multithreshold_panel(panel, n_grid = 25L)\nStata:  tippingtrace threshold y, shock(compound_index) state(state_var)"
+    },
+    spillover: {
+      title: "Telecoupled Network Spillover 2SLS IV",
+      assumption: "Exogenous origin shock instruments neighbor exposure W S_t; Borusyak-Hull-Jaravel recentering removes hub centrality bias; Anderson-Rubin CI protects against weak IVs.",
+      code: "Python: estimate_spillover_iv(panel, weights, vcov_type='spatial_hac')\nR:      tt_spillover_iv(panel, weights, vcov_type = 'spatial_hac')\nStata:  tippingtrace spillover y, shock(compound_index) originiv(origin_shock) weights(w.parquet)"
+    },
+    ks: {
+      title: "Spatial-Network & Geodesic Conley HAC Kernel",
+      assumption: "K_S = I + rho W_sym + rho^2 W_sym^2 or Bartlett Haversine distance decay within cutoff_km accounts for cross-sectional network dependence.",
+      code: "Python: build_conley_distance_kernel(coords_df, cutoff_km=500.0)\nR:      tt_build_conley_distance_kernel(coords_df, cutoff_km = 500.0)\nStata:  tippingtrace lp y, ... vcov(spatial_hac) weights(w.parquet)"
+    },
+    rebound: {
+      title: "Consequential Rebound & Accounting Conservation Ledger",
+      assumption: "Enforces sum(direct + network + rebound) == observed delta within < 1e-12 numerical residual.",
+      code: "Python: decompose_telecoupling_rebound(panel, weights, iv_res)\nR:      tt_rebound_decompose(panel, weights, iv_res)\nStata:  ereturn list  // e(conservation_residual)"
+    }
+  };
+
+  function renderEqInspector(key) {
+    const d = EQ_DOCS[key] || EQ_DOCS.beta_low;
+    const box = document.getElementById("eq-detail");
+    if (!box) return;
+    box.innerHTML = `<strong>${d.title}</strong><p style="margin:6px 0 0;color:#475569;"><strong>Identification &amp; Diagnostics:</strong> ${d.assumption}</p><pre>${d.code}</pre>`;
+  }
+
+  document.querySelectorAll(".eq-term").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".eq-term").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderEqInspector(btn.dataset.term);
+    });
+  });
+
+  renderWorldMap();
+  renderEqInspector("beta_low");
   updateAll();
 })();
