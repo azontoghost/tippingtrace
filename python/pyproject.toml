@@ -8,7 +8,7 @@ version = "2.1.0"
 description = "Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics (Python engine)"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = {text = "Apache-2.0"}
 authors = [
     {name = "Samuel Asumadu Sarkodie", email = "asumadusarkodiesamuel@yahoo.com"}
 ]

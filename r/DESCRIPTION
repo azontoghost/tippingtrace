@@ -14,7 +14,7 @@ Description: Polyglot econometric engine for state-dependent local projections,
     diagnostic flags, dual-ledger rebound decomposition, distributional equity
     corridors, multi-scale reconciliation, and falsification tests linked via a
     typed Apache Parquet contract.
-License: MIT + file LICENSE
+License: Apache-2.0 + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends:

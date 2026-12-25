@@ -5,4 +5,4 @@ Python engine for **`tippingtrace`** — Causal Compound-Risk, Regime-Tipping, a
 - **Author:** Samuel Asumadu Sarkodie (Corresponding Author, Independent Researcher)
 - **Email:** asumadusarkodiesamuel@yahoo.com
 - **ORCID:** https://orcid.org/0000-0001-5035-5983
-- **License:** MIT
+- **License:** Apache-2.0
