@@ -1,4 +1,4 @@
-# `tippingtrace` (`v2.0.0`)
+# `tippingtrace` (`v2.1.0`)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/)
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/)

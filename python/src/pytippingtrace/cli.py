@@ -59,6 +59,19 @@ def main(argv: list[str] | None = None) -> int:
     p_pb.add_argument("--out-dir", required=True)
     p_pb.add_argument("--run-id", default="")
 
+    p_sr = sub.add_parser("stream-reanalysis", help="Run out-of-core tiled reanalysis compound + EWS streaming")
+    p_sr.add_argument("--out-parquet", required=True)
+    p_sr.add_argument("--n-lat", type=int, default=12)
+    p_sr.add_argument("--n-lon", type=int, default=12)
+    p_sr.add_argument("--n-time", type=int, default=16)
+    p_sr.add_argument("--backend", default="auto")
+
+    p_bt = sub.add_parser("bayes-tipping", help="Run Bayesian hierarchical regime-switching priors on a panel Parquet")
+    p_bt.add_argument("--parquet", required=True)
+    p_bt.add_argument("--draws", type=int, default=500)
+    p_bt.add_argument("--chains", type=int, default=2)
+    p_bt.add_argument("--out-json", default=None)
+
     args = parser.parse_args(argv)
 
     if args.cmd == "benchmark":
@@ -150,6 +163,44 @@ def main(argv: list[str] | None = None) -> int:
             run_id=args.run_id,
         )
         print(json.dumps({"status": "ok", "outputs": res}, indent=2))
+        return 0
+
+    if args.cmd == "stream-reanalysis":
+        import numpy as np
+        import xarray as xr
+        from .distributed import process_reanalysis_out_of_core
+
+        rng = np.random.default_rng(2026)
+        times = np.arange(2005, 2005 + args.n_time)
+        lats = np.linspace(-10.0, 10.0, args.n_lat)
+        lons = np.linspace(-10.0, 10.0, args.n_lon)
+        base = rng.normal(0.0, 1.0, (args.n_time, args.n_lat, args.n_lon))
+        ds = xr.Dataset(
+            {
+                "heat_anom": (("time", "lat", "lon"), 0.7 * base + rng.normal(0.0, 0.5, base.shape)),
+                "drought_anom": (("time", "lat", "lon"), 0.6 * base + rng.normal(0.0, 0.5, base.shape)),
+            },
+            coords={"time": times, "lat": lats, "lon": lons},
+        )
+        res = process_reanalysis_out_of_core(ds, args.out_parquet, ["heat_anom", "drought_anom"], backend=args.backend)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if args.cmd == "bayes-tipping":
+        from .bayesian import estimate_bayesian_hierarchical_tipping
+
+        df, _ = read_contract_parquet(args.parquet, "panel_compound")
+        res = estimate_bayesian_hierarchical_tipping(df, n_draws=args.draws, burnin=150, n_chains=args.chains)
+        out_payload = {
+            "population_posteriors": res["population_posteriors"],
+            "prob_tipped_more_severe": res["prob_tipped_more_severe"],
+            "n_obs": res["n_obs"],
+            "n_units": res["n_units"],
+        }
+        if args.out_json:
+            Path(args.out_json).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out_json).write_text(json.dumps(out_payload, indent=2), encoding="utf-8")
+        print(json.dumps(out_payload, indent=2))
         return 0
 
     return 1

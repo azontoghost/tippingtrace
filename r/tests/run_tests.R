@@ -94,4 +94,9 @@ tex_file <- file.path(tmp_dir, "r_table.tex")
 tt_export_latex(lp$irf_regimes, tex_file, run_id = panel$run_id[1])
 assert_true(file.exists(tex_file) && file.info(tex_file)$size > 100, "LaTeX table generated")
 
+# 5. Bayesian hierarchical regime-switching priors
+bayes <- tt_bayesian_hierarchical_tipping(panel, n_draws = 250L, burnin = 80L, n_chains = 2L)
+assert_true(bayes$prob_tipped_more_severe > 0.90, "Bayesian posterior confirms tipped regime more severe")
+assert_true(nrow(bayes$unit_posteriors) == length(unique(panel$unit_id)), "Unit posteriors returned")
+
 cat("RTIPPINGTRACE ALL TESTS PASSED\n")

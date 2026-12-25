@@ -83,8 +83,15 @@ from .display import TippingTraceResult
 from .appendix import generate_online_appendix
 from .scaffold import scaffold_project
 from .policy_brief import generate_policy_brief
+from .distributed import (
+    detect_compute_backends,
+    estimate_out_of_core_fe_lp,
+    get_array_backend,
+    process_reanalysis_out_of_core,
+)
+from .bayesian import estimate_bayesian_hierarchical_tipping
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 __all__ = [
     "SCHEMA_VERSION",
@@ -132,6 +139,11 @@ __all__ = [
     "generate_online_appendix",
     "scaffold_project",
     "generate_policy_brief",
+    "detect_compute_backends",
+    "get_array_backend",
+    "process_reanalysis_out_of_core",
+    "estimate_out_of_core_fe_lp",
+    "estimate_bayesian_hierarchical_tipping",
     "estimate_quantile_heterogeneity",
     "estimate_strata_heterogeneity",
     "evaluate_corridor_exceedance",
