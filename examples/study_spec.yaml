@@ -1,0 +1,15 @@
+study_name: tippingtrace_reference_study
+output_dir: outputs/spec_run
+data:
+  source: synthetic_benchmark
+  n_units: 40
+  n_periods: 36
+  seed: 2026
+tipping:
+  threshold: 0.65
+  horizons: [0, 1, 2, 3, 4]
+  uniform_bands: true
+  n_boot: 49
+telecoupling:
+  include_second_order: true
+  conservation_target: 0.0

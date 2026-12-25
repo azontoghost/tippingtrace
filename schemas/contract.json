@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Canonical polyglot Apache Parquet & Stata bridge contract for tippingtrace (Python, R, Stata).",
+  "artifacts": {
+    "panel_compound": {
+      "required_columns": {
+        "unit_id": "string",
+        "time_id": "int64",
+        "region_id": "string",
+        "y": "float64",
+        "shock_1": "float64",
+        "shock_2": "float64",
+        "compound_index": "float64",
+        "state_var": "float64",
+        "fragility_index": "float64",
+        "origin_shock": "float64",
+        "vuln_tier": "int64",
+        "missing_flag": "int8",
+        "run_id": "string"
+      },
+      "primary_keys": ["unit_id", "time_id"],
+      "required_metadata": [
+        "schema_version",
+        "crs",
+        "spatial_scale",
+        "temporal_cadence",
+        "run_id"
+      ]
+    },
+    "weights_sparse": {
+      "required_columns": {
+        "source_id": "string",
+        "target_id": "string",
+        "weight": "float64",
+        "edge_type": "string",
+        "run_id": "string"
+      },
+      "primary_keys": ["source_id", "target_id", "edge_type"],
+      "required_metadata": [
+        "schema_version",
+        "run_id"
+      ]
+    },
+    "irf_regimes": {
+      "required_columns": {
+        "horizon": "int64",
+        "regime": "string",
+        "estimate": "float64",
+        "se": "float64",
+        "ci_low": "float64",
+        "ci_high": "float64",
+        "p_value": "float64",
+        "n_obs": "int64",
+        "estimator": "string",
+        "language": "string",
+        "run_id": "string"
+      },
+      "primary_keys": ["horizon", "regime", "estimator", "language"],
+      "required_metadata": [
+        "schema_version",
+        "run_id"
+      ]
+    },
+    "coef_diagnostics": {
+      "required_columns": {
+        "model": "string",
+        "term": "string",
+        "estimate": "float64",
+        "se": "float64",
+        "t_stat": "float64",
+        "p_value": "float64",
+        "n_obs": "int64",
+        "vcov_type": "string",
+        "first_stage_f": "float64",
+        "weak_iv_flag": "int8",
+        "spatial_confound_flag": "int8",
+        "collider_risk_flag": "int8",
+        "conservation_residual": "float64",
+        "language": "string",
+        "run_id": "string"
+      },
+      "primary_keys": ["model", "term", "vcov_type", "language"],
+      "required_metadata": [
+        "schema_version",
+        "run_id"
+      ]
+    }
+  },
+  "manifest": {
+    "required_fields": [
+      "run_id",
+      "schema_version",
+      "timestamp_utc",
+      "languages_executed",
+      "package_versions",
+      "random_seed",
+      "artifacts",
+      "invariants",
+      "command_log"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+v 3
+d 'tippingtrace': Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics
+d
+d KW: tipping points
+d KW: local projections
+d KW: telecoupling
+d KW: spillover IV
+d KW: compound risk
+d
+d Distribution-Date: 20261207
+d Author: Samuel Asumadu Sarkodie, Corresponding Author, El99Link Research and Technologies LTD, Kumasi, Ghana
+d Support: asumadusarkodiesamuel@yahoo.com
+d URL: https://orcid.org/0000-0001-5035-5983
+d
+f ado/ltippingtrace.mata
+f ado/tippingtrace.ado
+f ado/tippingtrace_io.ado
+f ado/tippingtrace_lp.ado
+f ado/tippingtrace_threshold.ado
+f ado/tippingtrace_spillover.ado
+f ado/tippingtrace_distributional.ado
+f ado/tippingtrace_falsify.ado
+f ado/tippingtrace_manifest.ado
+f help/tippingtrace.sthlp
+f help/tippingtrace_lp.sthlp
+f help/tippingtrace_spillover.sthlp
+f help/tippingtrace_io.sthlp

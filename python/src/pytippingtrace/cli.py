@@ -1,0 +1,116 @@
+"""CLI interface for pytippingtrace: benchmark, validation, Stata/Parquet bridging, and manifest audit."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from .benchmark import generate_benchmark_dataset
+from .contract import (
+    InvariantLedger,
+    read_contract_parquet,
+    write_contract_parquet,
+)
+from .tipping import estimate_state_dependent_lp
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="tippingtrace", description="pytippingtrace CLI")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_bench = sub.add_parser("benchmark", help="Generate synthetic benchmark Parquet + .dta bridge + LP outputs")
+    p_bench.add_argument("--out-dir", required=True)
+    p_bench.add_argument("--seed", type=int, default=2026)
+
+    p_b2d = sub.add_parser("bridge-to-dta", help="Convert contract Parquet file to Stata .dta bridge")
+    p_b2d.add_argument("--parquet", required=True)
+    p_b2d.add_argument("--artifact", required=True)
+    p_b2d.add_argument("--dta", required=True)
+
+    p_b2p = sub.add_parser("bridge-to-parquet", help="Convert Stata .dta or CSV file to validated contract Parquet")
+    p_b2p.add_argument("--input", required=True)
+    p_b2p.add_argument("--artifact", required=True)
+    p_b2p.add_argument("--parquet", required=True)
+
+    p_val = sub.add_parser("validate", help="Validate a Parquet artifact against schemas/contract.json")
+    p_val.add_argument("--parquet", required=True)
+    p_val.add_argument("--artifact", required=True)
+
+    p_aud = sub.add_parser("audit", help="Verify manifest.json artifact SHA-256 checksums")
+    p_aud.add_argument("--manifest", required=True)
+
+    p_spec = sub.add_parser("run-spec", help="Execute a declarative YAML/JSON study specification")
+    p_spec.add_argument("--spec", required=True)
+    p_spec.add_argument("--out-dir", default=None)
+
+    args = parser.parse_args(argv)
+
+    if args.cmd == "benchmark":
+        out_dir = Path(args.out_dir)
+        panel, weights = generate_benchmark_dataset(seed=args.seed)
+        run_id = str(panel["run_id"].iloc[0])
+        manifest_path = out_dir / "manifest.json"
+        write_contract_parquet(
+            panel,
+            out_dir / "panel_compound.parquet",
+            "panel_compound",
+            metadata={"crs": "EPSG:4326", "spatial_scale": "unit", "temporal_cadence": "annual", "run_id": run_id},
+            manifest_path=manifest_path,
+        )
+        write_contract_parquet(
+            weights,
+            out_dir / "weights_sparse.parquet",
+            "weights_sparse",
+            metadata={"run_id": run_id},
+            manifest_path=manifest_path,
+        )
+        irf_df, coef_df = estimate_state_dependent_lp(panel, run_id=run_id)
+        write_contract_parquet(irf_df, out_dir / "irf_regimes.parquet", "irf_regimes", metadata={"run_id": run_id}, manifest_path=manifest_path)
+        write_contract_parquet(coef_df, out_dir / "coef_diagnostics.parquet", "coef_diagnostics", metadata={"run_id": run_id}, manifest_path=manifest_path)
+        print(json.dumps({"status": "ok", "run_id": run_id, "out_dir": str(out_dir)}))
+        return 0
+
+    if args.cmd == "bridge-to-dta":
+        df, _ = read_contract_parquet(args.parquet, args.artifact)
+        from .contract import _prepare_stata_df
+        _prepare_stata_df(df).to_stata(args.dta, write_index=False, version=118)
+        print(json.dumps({"status": "ok", "dta": args.dta, "n_rows": len(df)}))
+        return 0
+
+    if args.cmd == "bridge-to-parquet":
+        in_p = Path(args.input)
+        df = pd.read_stata(in_p) if in_p.suffix.lower() == ".dta" else pd.read_csv(in_p)
+        write_contract_parquet(df, args.parquet, args.artifact, write_stata_bridge=False)
+        print(json.dumps({"status": "ok", "parquet": args.parquet, "n_rows": len(df)}))
+        return 0
+
+    if args.cmd == "validate":
+        df, meta = read_contract_parquet(args.parquet, args.artifact)
+        print(json.dumps({"status": "valid", "n_rows": len(df), "metadata": meta}))
+        return 0
+
+    if args.cmd == "audit":
+        with Path(args.manifest).open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        ledger = InvariantLedger(args.manifest, run_id=data["run_id"])
+        ledger.data = data
+        checks = ledger.verify_artifacts()
+        all_ok = all(checks.values())
+        print(json.dumps({"status": "ok" if all_ok else "failed", "artifacts": checks}))
+        return 0 if all_ok else 1
+
+    if args.cmd == "run-spec":
+        from .spec import run_study_spec
+
+        res = run_study_spec(args.spec, out_dir=args.out_dir)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

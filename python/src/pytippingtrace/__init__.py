@@ -1,0 +1,129 @@
+"""pytippingtrace: Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics."""
+
+from .contract import (
+    SCHEMA_VERSION,
+    InvariantLedger,
+    compute_run_id,
+    load_contract,
+    read_contract_parquet,
+    validate_contract_df,
+    write_contract_parquet,
+)
+from .compound import (
+    align_gridded_to_panel,
+    compute_compound_stress_index,
+    compute_multihazard_vine_index,
+    fit_bivariate_copula_tail,
+    fit_gpd_tail_margins,
+    probability_integral_transform,
+)
+from .ews import compute_ews_fragility
+from .tipping import (
+    compute_uniform_irf_bands,
+    demean_twoway_fe,
+    estimate_fragility_interaction,
+    estimate_hysteresis_test,
+    estimate_staggered_hysteresis,
+    estimate_state_dependent_lp,
+    estimate_threshold_panel,
+    ols_fe_vcov,
+)
+from .telecoupling import (
+    build_weights_sparse,
+    decompose_telecoupling_rebound,
+    estimate_spillover_iv,
+    recenter_shift_share_iv,
+)
+from .conservation import (
+    enforce_flow_conservation,
+    enforce_nonnegativity,
+    enforce_transition_matrix,
+    project_simplex_bounded,
+    simulate_counterfactual_irf,
+)
+from .distributional import (
+    estimate_quantile_heterogeneity,
+    estimate_strata_heterogeneity,
+    evaluate_corridor_exceedance,
+)
+from .scalebridge import reconcile_multiscale
+from .falsification import (
+    run_lead_placebo,
+    run_network_permutation_null,
+    run_spatial_surrogate_null,
+)
+from .benchmark import generate_benchmark_dataset
+from .templates import (
+    run_climate_economy_template,
+    run_ecological_threshold_template,
+    run_supply_chain_template,
+)
+from .synthesis import (
+    export_ews_trajectory_figure,
+    export_irf_figure,
+    export_latex_table,
+    export_permutation_null_figure,
+    export_rebound_waterfall_figure,
+    export_scalebridge_figure,
+    export_threshold_profile_figure,
+)
+from .scorecard import generate_referee_scorecard, generate_replication_badge
+from .spec import load_study_spec, run_study_spec
+
+__version__ = "1.1.0"
+
+__all__ = [
+    "SCHEMA_VERSION",
+    "InvariantLedger",
+    "compute_run_id",
+    "load_contract",
+    "read_contract_parquet",
+    "validate_contract_df",
+    "write_contract_parquet",
+    "align_gridded_to_panel",
+    "compute_compound_stress_index",
+    "compute_multihazard_vine_index",
+    "fit_bivariate_copula_tail",
+    "fit_gpd_tail_margins",
+    "probability_integral_transform",
+    "compute_ews_fragility",
+    "compute_uniform_irf_bands",
+    "demean_twoway_fe",
+    "ols_fe_vcov",
+    "estimate_state_dependent_lp",
+    "estimate_threshold_panel",
+    "estimate_hysteresis_test",
+    "estimate_staggered_hysteresis",
+    "estimate_fragility_interaction",
+    "build_weights_sparse",
+    "estimate_spillover_iv",
+    "recenter_shift_share_iv",
+    "decompose_telecoupling_rebound",
+    "project_simplex_bounded",
+    "enforce_nonnegativity",
+    "enforce_flow_conservation",
+    "enforce_transition_matrix",
+    "simulate_counterfactual_irf",
+    "estimate_quantile_heterogeneity",
+    "estimate_strata_heterogeneity",
+    "evaluate_corridor_exceedance",
+    "reconcile_multiscale",
+    "run_lead_placebo",
+    "run_network_permutation_null",
+    "run_spatial_surrogate_null",
+    "generate_benchmark_dataset",
+    "run_climate_economy_template",
+    "run_supply_chain_template",
+    "run_ecological_threshold_template",
+    "export_latex_table",
+    "export_irf_figure",
+    "export_threshold_profile_figure",
+    "export_ews_trajectory_figure",
+    "export_rebound_waterfall_figure",
+    "export_scalebridge_figure",
+    "export_permutation_null_figure",
+    "generate_referee_scorecard",
+    "generate_replication_badge",
+    "load_study_spec",
+    "run_study_spec",
+]

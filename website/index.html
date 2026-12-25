@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tippingtrace — Causal Compound-Risk, Regime-Tipping &amp; Telecoupled Spillover Econometrics</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap nav-row">
+      <div class="brand">tippingtrace</div>
+      <nav>
+        <a href="#playground">Interactive Lab</a>
+        <a href="#explainers">Methodology</a>
+        <a href="#vignettes">Vignettes</a>
+        <a href="#cite">Citation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <span class="pill" style="margin-bottom:0;">Parity Certified · Python = R = Stata (&lt; 1e-14) · Schema v1.0.0</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="296" height="22" role="img" aria-label="tippingtrace certified">
+          <clipPath id="bclip"><rect width="296" height="22" rx="4" fill="#fff"/></clipPath>
+          <g clip-path="url(#bclip)">
+            <rect width="136" height="22" fill="#1f4e79"/>
+            <rect x="136" width="160" height="22" fill="#1b7f4b"/>
+          </g>
+          <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,sans-serif" font-size="11">
+            <text x="68" y="15">tippingtrace certified</text>
+            <text x="216" y="15">Py=R=Stata &lt; 1e-14 · v1.1</text>
+          </g>
+        </svg>
+      </div>
+      <h1>Causal Compound-Risk, Regime-Tipping &amp; Telecoupled Spillover Econometrics</h1>
+      <p class="lead">
+        A unified polyglot package suite across Python (<code>pytippingtrace</code>), R (<code>rtippingtrace</code>),
+        and Stata (<code>tippingtrace</code>), linked via typed Apache Parquet handoffs, native conservation
+        guardrails, spatial-network HAC inference, and machine-auditable referee scorecards.
+      </p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-lang="python">Python</button>
+        <button class="tab-btn" data-lang="r">R</button>
+        <button class="tab-btn" data-lang="stata">Stata</button>
+      </div>
+      <div class="code-wrap">
+        <button class="copy-btn" data-copy="quickstart-code">Copy</button>
+        <pre class="code-box" id="quickstart-code"></pre>
+      </div>
+
+      <div class="meta-line">
+        Author: <strong>Samuel Asumadu Sarkodie</strong> (Corresponding Author, El99Link Research and Technologies LTD, Kumasi, Ghana) ·
+        <a href="mailto:asumadusarkodiesamuel@yahoo.com">asumadusarkodiesamuel@yahoo.com</a> ·
+        ORCID: <a href="https://orcid.org/0000-0001-5035-5983" target="_blank" rel="noopener">0000-0001-5035-5983</a>
+      </div>
+    </section>
+
+    <section id="playground">
+      <h2>Interactive Tipping &amp; Telecoupling Lab</h2>
+      <p class="sub">
+        Adjust regime thresholds, pre-shock early-warning fragility, network spillover intensity, and conservation
+        constraints to inspect why linear fixed-effects panels miss nonlinear regime bifurcations and rebound leakage.
+      </p>
+
+      <div class="lab-grid">
+        <div class="controls">
+          <div class="ctrl-item">
+            <label>Tipping Threshold (&tau;) <span id="val-tau">0.65</span></label>
+            <input type="range" id="ctrl-tau" min="0.40" max="0.85" step="0.01" value="0.65" />
+          </div>
+          <div class="ctrl-item">
+            <label>Pre-Shock EWS Fragility <span id="val-frag">1.20</span></label>
+            <input type="range" id="ctrl-frag" min="0.00" max="2.50" step="0.05" value="1.20" />
+          </div>
+          <div class="ctrl-item">
+            <label>Network Spillover Density <span id="val-spill">0.45</span></label>
+            <input type="range" id="ctrl-spill" min="0.00" max="0.90" step="0.05" value="0.45" />
+          </div>
+          <div class="ctrl-item">
+            <label>Behavioral Rebound Share <span id="val-reb">0.25</span></label>
+            <input type="range" id="ctrl-reb" min="-0.30" max="0.60" step="0.05" value="0.25" />
+          </div>
+          <div class="ctrl-item">
+            <label>Origin Instrument Strength (F) <span id="val-f">24.0</span></label>
+            <input type="range" id="ctrl-f" min="4.0" max="50.0" step="1.0" value="24.0" />
+          </div>
+          <label class="ctrl-toggle">
+            <input type="checkbox" id="ctrl-cons" checked />
+            Enforce Conservation Guardrail
+          </label>
+
+          <div class="upload-box">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Client-Side CSV Panel Upload</div>
+            <div class="drop-zone" id="csv-drop-zone">
+              Drop CSV here or click to select<br/>
+              <span style="font-size:11px;">(unit_id, time_id, y, compound_index, state_var)</span>
+              <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden />
+            </div>
+            <div class="btn-row">
+              <button class="btn-sm" id="btn-sample-csv" type="button">Load Sample CSV</button>
+              <button class="btn-sm" id="btn-reset-lab" type="button">Reset Lab</button>
+            </div>
+            <div class="upload-status" id="csv-status">Mode: Interactive Synthetic Lab</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="charts-grid">
+            <div class="panel">
+              <h3>1. Linear Mean vs. Bifurcated Tipping IRF</h3>
+              <div class="caption">Blue: Low-fragility regime · Red: Post-tipping regime · Dashed: Naive linear panel</div>
+              <svg id="svg-irf" viewBox="0 0 360 195"></svg>
+            </div>
+            <div class="panel">
+              <h3>2. Pre-Tipping Early-Warning AR(1) Ramp</h3>
+              <div class="caption">Critical slowing down prior to crossing &tau; amplifies moderate compound shocks</div>
+              <svg id="svg-ews" viewBox="0 0 360 195"></svg>
+            </div>
+            <div class="panel">
+              <h3>3. Dual-Ledger Spillover &amp; Rebound Waterfall</h3>
+              <div class="caption">Consequential split: Direct own effect, network propagation, and rebound/leakage</div>
+              <svg id="svg-waterfall" viewBox="0 0 360 195"></svg>
+            </div>
+            <div class="panel">
+              <h3>4. Multi-Scale Sensitivity (scalebridge)</h3>
+              <div class="caption">Elasticity drift across spatial/temporal aggregation scales</div>
+              <svg id="svg-scale" viewBox="0 0 360 195"></svg>
+            </div>
+          </div>
+
+          <div class="score-bar" id="live-scorecard"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="explainers">
+      <h2>Why Standard Econometrics Misses Compound Tipping</h2>
+      <p class="sub">Three core failure modes resolved by tippingtrace across economics, climate, and sustainability research.</p>
+      <div class="cards-3">
+        <div class="card">
+          <h3>Compound Tail Dependence</h3>
+          <p>Marginal shock indices miss concurrent extremes. <code>pytippingtrace</code> models joint tail exceedance via GPD margins, bivariate Clayton/Gumbel copulas, and C-vine multi-hazard hubs.</p>
+        </div>
+        <div class="card">
+          <h3>Pre-Shock Fragility &amp; Hysteresis</h3>
+          <p>Separates fragile-state amplification (rising rolling AR(1) and variance) from irreversible post-crossing scarring via staggered cohort event studies free of forbidden comparisons.</p>
+        </div>
+        <div class="card">
+          <h3>Consequential Telecoupling</h3>
+          <p>Pairs sparse upstream origin instruments and Borusyak–Hull–Jaravel recentering with exact conservation guardrails, automatic weak-IV, Moran's I, and collider flags.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="vignettes">
+      <h2>Flagship Reproducible Vignettes</h2>
+      <p class="sub">Self-contained workflows ready to run or adapt to empirical datasets.</p>
+      <div class="cards-4">
+        <div class="card">
+          <h3>1. Climate–Agriculture Tipping</h3>
+          <p>3-hazard GPD/C-vine heat–drought–price stress, uniform sup-t IRF bands, and vulnerability-tier corridor exceedance.</p>
+          <code>python vignettes/01_climate_agriculture_tipping.py</code>
+        </div>
+        <div class="card">
+          <h3>2. Supply-Chain Contagion</h3>
+          <p>Sparse network 2SLS spillover IV, shift-share exposure recentering, rebound waterfall, and rewiring null tests.</p>
+          <code>python vignettes/02_trade_chokepoint_contagion.py</code>
+        </div>
+        <div class="card">
+          <h3>3. Watershed EWS &amp; Scalebridge</h3>
+          <p>Critical slowing down indicators, staggered cohort hysteresis, multi-scale robustness curves, and referee scorecard.</p>
+          <code>python vignettes/03_ecological_watershed_ews.py</code>
+        </div>
+        <div class="card">
+          <h3>4. World Bank WDI Empirical Study</h3>
+          <p>Open-data 1991–2022 cross-country cereal yield tipping, trade-gravity spillovers, and real-data referee scorecard.</p>
+          <code>python vignettes/04_real_world_climate_economy_case_study.py</code>
+        </div>
+      </div>
+    </section>
+
+    <section id="cite">
+      <h2>Citation &amp; Provenance</h2>
+      <div class="code-wrap">
+        <button class="copy-btn" data-copy="bibtex-code">Copy</button>
+        <pre class="code-box" id="bibtex-code">@software{sarkodie2026tippingtrace,
+  author  = {Sarkodie, Samuel Asumadu},
+  title   = {tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics},
+  year    = {2026},
+  version = {1.1.0},
+  url     = {https://orcid.org/0000-0001-5035-5983}
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    MIT License · Samuel Asumadu Sarkodie (Corresponding Author, El99Link Research and Technologies LTD, Kumasi, Ghana) · Schema Contract v1.0.0
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

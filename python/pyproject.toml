@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pytippingtrace"
+version = "1.1.0"
+description = "Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics (Python engine)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Samuel Asumadu Sarkodie", email = "asumadusarkodiesamuel@yahoo.com"}
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "pyyaml>=6.0",
+    "joblib>=1.3"
+]
+
+[project.optional-dependencies]
+geo = ["xarray>=2023.1", "geopandas>=0.14", "rioxarray>=0.15", "dask>=2023.1"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+tippingtrace = "pytippingtrace.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

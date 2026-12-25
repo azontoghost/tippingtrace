@@ -1,0 +1,5 @@
+v 3
+d tippingtrace: Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics
+d Author: Samuel Asumadu Sarkodie (El99Link Research and Technologies LTD, Kumasi, Ghana, ORCID 0000-0001-5035-5983)
+d Email: asumadusarkodiesamuel@yahoo.com
+p tippingtrace
