@@ -3,7 +3,7 @@ message: "If you use tippingtrace in empirical or methodological research, pleas
 title: "tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics"
 version: 2.1.0
 date-released: 2026-12-25
-license: MIT
+license: Apache-2.0
 authors:
   - family-names: Sarkodie
     given-names: Samuel Asumadu
