@@ -26,16 +26,52 @@ if (!dir.exists(py_src)) {
   py_src <- normalizePath(file.path(getwd(), "..", "..", "python", "src"), winslash = "/", mustWork = FALSE)
 }
 
-old_pp <- Sys.getenv("PYTHONPATH")
-Sys.setenv(PYTHONPATH = py_src)
-status <- system2(py_exe, args = c("-m", "pytippingtrace.cli", "benchmark", "--out-dir", shQuote(tmp_dir), "--seed", "2026"))
-Sys.setenv(PYTHONPATH = old_pp)
-assert_true(status == 0L, "Python benchmark CLI succeeded")
-
-panel <- tt_read_parquet(file.path(tmp_dir, "panel_compound.parquet"), "panel_compound")
-weights <- tt_read_parquet(file.path(tmp_dir, "weights_sparse.parquet"), "weights_sparse")
-assert_true(nrow(panel) == 40L * 36L, "Panel row count matches 40x36")
-assert_true(tt_verify_manifest(file.path(tmp_dir, "manifest.json"), expected_run_id = panel$run_id[1]), "Manifest run_id verified")
+if (dir.exists(py_src)) {
+  old_pp <- Sys.getenv("PYTHONPATH")
+  Sys.setenv(PYTHONPATH = py_src)
+  status <- system2(py_exe, args = c("-m", "pytippingtrace.cli", "benchmark", "--out-dir", shQuote(tmp_dir), "--seed", "2026"))
+  Sys.setenv(PYTHONPATH = old_pp)
+  assert_true(status == 0L, "Python benchmark CLI succeeded")
+  panel <- tt_read_parquet(file.path(tmp_dir, "panel_compound.parquet"), "panel_compound")
+  weights <- tt_read_parquet(file.path(tmp_dir, "weights_sparse.parquet"), "weights_sparse")
+  assert_true(nrow(panel) == 40L * 36L, "Panel row count matches 40x36")
+  assert_true(tt_verify_manifest(file.path(tmp_dir, "manifest.json"), expected_run_id = panel$run_id[1]), "Manifest run_id verified")
+} else {
+  set.seed(2026L)
+  n_u <- 24L; n_t <- 24L
+  units <- sprintf("U%03d", seq_len(n_u))
+  regs <- rep(c("R1", "R2", "R3", "R4"), length.out = n_u)
+  tiers <- rep(c(1L, 2L, 3L), length.out = n_u)
+  w_list <- list(); wi <- 1L
+  for (i in seq_len(n_u)) {
+    j1 <- (i %% n_u) + 1L; j2 <- ((i + 1L) %% n_u) + 1L
+    w_list[[wi]] <- data.frame(source_id = units[j1], target_id = units[i], edge_type = "trade", weight = 0.6, run_id = "r_cran_test", stringsAsFactors = FALSE); wi <- wi + 1L
+    w_list[[wi]] <- data.frame(source_id = units[j2], target_id = units[i], edge_type = "trade", weight = 0.4, run_id = "r_cran_test", stringsAsFactors = FALSE); wi <- wi + 1L
+  }
+  weights <- do.call(rbind, w_list)
+  W <- rtippingtrace:::.tt_build_W(weights, units, row_normalize = TRUE, sparse = FALSE)
+  st_prev <- ifelse(seq_len(n_u) %% 2L == 0L, 0.58, 0.35)
+  crossed_ever <- rep(0.0, n_u)
+  rows <- list(); ri <- 1L
+  for (t in seq_len(n_t)) {
+    z <- stats::rnorm(n_u)
+    s <- 0.85 * z + stats::rnorm(n_u, 0, 0.25)
+    ws <- as.numeric(W %*% s)
+    w2s <- as.numeric(W %*% ws)
+    st <- pmin(pmax(0.35 + 0.018 * t + 0.20 * (seq_len(n_u) %% 2L == 0L) + stats::rnorm(n_u, 0, 0.05), 0.1), 0.95)
+    crossed_ever <- pmax(crossed_ever, as.numeric(st_prev >= 0.65))
+    b_own <- ifelse(st_prev >= 0.65, -1.65, -0.45) * (1.0 + 0.15 * (tiers - 1L))
+    y <- b_own * s - 0.30 * s * st_prev - 0.42 * ws - 0.18 * w2s - 0.45 * crossed_ever + stats::rnorm(n_u, 0, 0.10)
+    rows[[ri]] <- data.frame(
+      unit_id = units, region_id = regs, time_id = t, y = y,
+      compound_index = s, state_var = st, fragility_index = st,
+      origin_shock = z, vuln_tier = tiers, run_id = "r_cran_test", stringsAsFactors = FALSE
+    )
+    st_prev <- st
+    ri <- ri + 1L
+  }
+  panel <- do.call(rbind, rows)
+}
 
 # 1. State-dependent LP + uniform bands + S3 methods + spatial_hac
 lp <- tt_lp_state(panel, threshold = 0.65, horizons = 0:3, uniform_bands = TRUE, n_boot = 29L)
