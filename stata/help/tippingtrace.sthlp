@@ -53,20 +53,7 @@ Install the bundled standalone example script via {cmd:net get tippingtrace} and
 {title:Citation}
 
 {pstd}
-If you use {cmd:tippingtrace} in empirical or methodological research, please cite:{p_end}
-
-{pstd}
 Sarkodie, S. A. (2026). {it:tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics} (v2.1.0). Zenodo. {browse "https://doi.org/10.5281/zenodo.25643126":https://doi.org/10.5281/zenodo.25643126}{p_end}
-
-{phang2}@software{sarkodie2026tippingtrace,{p_end}
-{phang2}  author    = {Sarkodie, Samuel Asumadu},{p_end}
-{phang2}  title     = {tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics},{p_end}
-{phang2}  year      = {2026},{p_end}
-{phang2}  version   = {2.1.0},{p_end}
-{phang2}  publisher = {Zenodo},{p_end}
-{phang2}  doi       = {10.5281/zenodo.25643126},{p_end}
-{phang2}  url       = {https://doi.org/10.5281/zenodo.25643126}{p_end}
-{phang2}}{p_end}
 
 {marker author}{...}
 {title:Author}
