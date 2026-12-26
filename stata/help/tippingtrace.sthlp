@@ -1,8 +1,9 @@
 {smcl}
-{* *! version 1.0.0 07dec2026}{...}
+{* *! version 2.1.0 26dec2026}{...}
 {viewerjumpto "Syntax" "tippingtrace##syntax"}{...}
 {viewerjumpto "Description" "tippingtrace##description"}{...}
 {viewerjumpto "Subcommands" "tippingtrace##subcommands"}{...}
+{viewerjumpto "Examples" "tippingtrace##examples"}{...}
 {viewerjumpto "Author" "tippingtrace##author"}{...}
 {title:Title}
 
@@ -32,6 +33,20 @@
 {synopt:{cmd:distributional}}Vulnerability strata heterogeneity, median FE quantile slope, and corridor exceedance{p_end}
 {synopt:{cmd:falsify}}Lead/time-shift placebo balance tests{p_end}
 {synopt:{cmd:manifest}}Machine-auditable provenance manifest verification{p_end}
+
+{marker examples}{...}
+{title:Examples}
+
+{pstd}
+Install the bundled standalone example script via {cmd:net get tippingtrace} and run {cmd:do example_tippingtrace.do}, or execute subcommands directly on a panel with {cmd:unit_id} and {cmd:time_id}:{p_end}
+
+{phang2}{cmd:. tippingtrace lp y, shock(compound_index) state(state_var) threshold(0.60) horizons(0 1 2 3) fragility(fragility_index)}{p_end}
+{phang2}{cmd:. tippingtrace lp y, shock(compound_index) state(state_var) threshold(0.60) horizons(0 1 2 3) vcov(spatial_hac) weights("weights_sparse.parquet")}{p_end}
+{phang2}{cmd:. tippingtrace threshold y, shock(compound_index) state(state_var) threshold(0.60) ngrid(15)}{p_end}
+{phang2}{cmd:. tippingtrace spillover y, shock(compound_index) originiv(origin_shock) weights("weights_sparse.parquet") nosecondorder}{p_end}
+{phang2}{cmd:. tippingtrace spillover y, shock(compound_index) originiv(origin_shock) weights("weights_sparse.parquet") vcov(spatial_hac)}{p_end}
+{phang2}{cmd:. tippingtrace distributional y, shock(compound_index) strata(vuln_tier) lower(0.0)}{p_end}
+{phang2}{cmd:. tippingtrace falsify y, shock(compound_index) leads(1 2)}{p_end}
 
 {marker author}{...}
 {title:Author}

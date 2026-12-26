@@ -7,7 +7,7 @@ d KW: telecoupling
 d KW: spillover IV
 d KW: compound risk
 d
-d Distribution-Date: 20261207
+d Distribution-Date: 20261226
 d Author: Samuel Asumadu Sarkodie, Corresponding Author, El99Link Research and Technologies LTD, Kumasi, Ghana
 d Support: asumadusarkodiesamuel@yahoo.com
 d URL: https://orcid.org/0000-0001-5035-5983
@@ -25,3 +25,4 @@ f help/tippingtrace.sthlp
 f help/tippingtrace_lp.sthlp
 f help/tippingtrace_spillover.sthlp
 f help/tippingtrace_io.sthlp
+F examples/example_tippingtrace.do

@@ -35,7 +35,7 @@ All three implementations share exact mathematical specifications:
 
 ### Python (`pytippingtrace`)
 ```powershell
-pip install "git+https://github.com/azontoghost/tippingtrace.git#subdirectory=python"
+pip install pytippingtrace
 # Or from local source:
 cd python
 pip install -e .
@@ -53,12 +53,21 @@ Rscript r/tests/run_tests.R
 ```
 
 ### Stata (`tippingtrace`)
-Install directly from GitHub or add `stata/ado` and `stata/help` to your `adopath`:
+Install directly from GitHub (including the standalone example script via `net get`), or add `stata/ado` and `stata/help` to your `adopath`:
 ```stata
 net install tippingtrace, from("https://raw.githubusercontent.com/azontoghost/tippingtrace/main/stata") replace
+net get tippingtrace, from("https://raw.githubusercontent.com/azontoghost/tippingtrace/main/stata") replace
+do example_tippingtrace.do
 ```
 ```stata
-* Or run locally:
+* Example workflow on any panel with unit_id and time_id:
+tippingtrace lp y, shock(compound_index) state(state_var) threshold(0.60) horizons(0 1 2 3) fragility(fragility_index)
+tippingtrace threshold y, shock(compound_index) state(state_var) threshold(0.60) ngrid(15)
+tippingtrace spillover y, shock(compound_index) originiv(origin_shock) weights("weights_sparse.parquet") nosecondorder
+tippingtrace distributional y, shock(compound_index) strata(vuln_tier) lower(0.0)
+tippingtrace falsify y, shock(compound_index) leads(1 2)
+
+* Or run the full certification suite locally:
 adopath ++ "stata/ado"
 adopath ++ "stata/help"
 do "stata/tests/certify_tippingtrace.do"
