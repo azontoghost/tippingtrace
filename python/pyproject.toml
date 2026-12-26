@@ -29,5 +29,11 @@ dev = ["pytest>=7.4"]
 [project.scripts]
 tippingtrace = "pytippingtrace.cli:main"
 
+[project.urls]
+Homepage = "https://azontoghost.github.io/tippingtrace/"
+Repository = "https://github.com/azontoghost/tippingtrace"
+DOI = "https://doi.org/10.5281/zenodo.25643126"
+"Bug Tracker" = "https://github.com/azontoghost/tippingtrace/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]

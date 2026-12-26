@@ -1,0 +1,17 @@
+citHeader("To cite tippingtrace / rtippingtrace in publications use:")
+
+bibentry(
+  bibtype  = "Misc",
+  title    = "tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics",
+  author   = person(
+    given = "Samuel Asumadu",
+    family = "Sarkodie",
+    email = "asumadusarkodiesamuel@yahoo.com",
+    comment = c(ORCID = "0000-0001-5035-5983")
+  ),
+  year     = "2026",
+  publisher = "Zenodo",
+  version  = "2.1.0",
+  doi      = "10.5281/zenodo.25643126",
+  url      = "https://doi.org/10.5281/zenodo.25643126"
+)

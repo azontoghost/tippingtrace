@@ -78,6 +78,26 @@ from .synthesis import (
 from .scorecard import generate_referee_scorecard, generate_replication_badge
 from .spec import load_study_spec, run_study_spec
 from .dml import estimate_dml_tipping_fe
+
+__doi__ = "10.5281/zenodo.25643126"
+
+
+def citation() -> str:
+    """Return the Zenodo citation and BibTeX entry for tippingtrace."""
+    return (
+        "Sarkodie, S. A. (2026). tippingtrace: Polyglot Causal Compound-Risk, "
+        "Regime-Tipping, and Telecoupled Spillover Econometrics (v2.1.0). "
+        "Zenodo. https://doi.org/10.5281/zenodo.25643126\n\n"
+        "@software{sarkodie2026tippingtrace,\n"
+        "  author    = {Sarkodie, Samuel Asumadu},\n"
+        "  title     = {tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics},\n"
+        "  year      = {2026},\n"
+        "  version   = {2.1.0},\n"
+        "  publisher = {Zenodo},\n"
+        "  doi       = {10.5281/zenodo.25643126},\n"
+        "  url       = {https://doi.org/10.5281/zenodo.25643126}\n"
+        "}"
+    )
 from .streaming import stream_parquet_compound_index
 from .display import TippingTraceResult
 from .appendix import generate_online_appendix
@@ -166,4 +186,6 @@ __all__ = [
     "generate_replication_badge",
     "load_study_spec",
     "run_study_spec",
+    "__doi__",
+    "citation",
 ]

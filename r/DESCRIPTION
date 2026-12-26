@@ -32,4 +32,5 @@ Suggests:
     jsonlite,
     digest,
     testthat
-URL: https://orcid.org/0000-0001-5035-5983
+URL: https://github.com/azontoghost/tippingtrace, https://doi.org/10.5281/zenodo.25643126
+BugReports: https://github.com/azontoghost/tippingtrace/issues
