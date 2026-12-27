@@ -3,7 +3,7 @@
 
 program define tippingtrace_spillover, eclass
     version 16.0
-    syntax varname(numeric) , SHOCK(varname numeric) ORIGINiv(varname numeric) WEIGHTS(string) ///
+    syntax varname(numeric) [if] [in] , SHOCK(varname numeric) ORIGINiv(varname numeric) WEIGHTS(string) ///
         [BADcontrol(varname numeric) NOSECONDorder UNIT(varname) TIME(varname numeric) ///
         VCOV(string) HACLAGS(integer 2) RHO(real 0.35) ///
         REBOUND TARGET(real 0.0) HAS_TARGET SAVEcoef(string) RUNid(string)]
@@ -14,9 +14,19 @@ program define tippingtrace_spillover, eclass
         quietly do `"`r(fn)'"'
     }
 
+    marksample touse_if, novarlist
+    tempvar orig_obs
+    quietly gen long `orig_obs' = _n
+
     local y "`varlist'"
-    if "`unit'" == "" local unit "unit_id"
-    if "`time'" == "" local time "time_id"
+    if "`unit'" == "" {
+        local unit : char _dta[_TSpanel]
+        if "`unit'" == "" local unit "unit_id"
+    }
+    if "`time'" == "" {
+        local time : char _dta[_TStvar]
+        if "`time'" == "" local time "time_id"
+    }
     if "`vcov'" == "" local vcov "cluster_unit"
     local inc_second = ("`nosecondorder'" == "")
     if "`runid'" == "" {
@@ -24,8 +34,16 @@ program define tippingtrace_spillover, eclass
         if _rc == 0 local runid = run_id[1]
     }
 
+    local unit_for_w "`unit'"
+    capture confirm string variable `unit'
+    if _rc != 0 {
+        tempvar unit_str_tmp
+        quietly gen str32 `unit_str_tmp' = string(`unit')
+        local unit_for_w "`unit_str_tmp'"
+    }
+
     preserve
-    tempfile panel_tmp w_tmp
+    tempfile panel_tmp w_tmp esamp_file
     quietly save `"`panel_tmp'"', replace
 
     tippingtrace_io read using `"`weights'"', artifact("weights_sparse") clear
@@ -41,7 +59,7 @@ program define tippingtrace_spillover, eclass
     quietly gen double `w2x_sp2' = .
     quietly gen double `w2z_iv2' = .
 
-    mata: tt_compute_network_vars(`"`w_tmp'"', "`unit'", "`uid'", "`tid'", "`shock'", "`originiv'", "`wx_sp1'", "`wz_iv1'", "`w2x_sp2'", "`w2z_iv2'")
+    mata: tt_compute_network_vars(`"`w_tmp'"', "`unit_for_w'", "`uid'", "`tid'", "`shock'", "`originiv'", "`wx_sp1'", "`wz_iv1'", "`w2x_sp2'", "`w2z_iv2'")
 
     local exog_vars "`shock'"
     local exog_dim = 1
@@ -65,8 +83,10 @@ program define tippingtrace_spillover, eclass
 
     mark `touse'
     markout `touse' `y' `x_vars' `z_vars' `uid' `tid'
+    quietly replace `touse' = `touse' & `touse_if'
+    mata: tt_save_esamp_file("`orig_obs'", "`touse'", `"`esamp_file'"')
 
-    mata: tt_run_iv2sls_stata_ext("`y'", "`x_vars'", "`z_vars'", "`uid'", "`tid'", "`touse'", "`vcov'", `exog_dim', `"`w_tmp'"', "`unit'", `haclags', `rho')
+    mata: tt_run_iv2sls_stata_ext("`y'", "`x_vars'", "`z_vars'", "`uid'", "`tid'", "`touse'", "`vcov'", `exog_dim', `"`w_tmp'"', "`unit_for_w'", `haclags', `rho')
     tempname b_post V_post
     matrix `b_post' = r(beta)
     matrix `V_post' = r(V)
@@ -80,7 +100,7 @@ program define tippingtrace_spillover, eclass
     local weak_flag = (`fs_f' < 10.0)
 
     local bad_arg = cond("`badcontrol'" != "", "`badcontrol'", "")
-    mata: tt_spillover_diagnostics("`y'", "`x_vars'", "`bad_arg'", "`uid'", "`tid'", "`touse'", `"`w_tmp'"', "`unit'")
+    mata: tt_spillover_diagnostics("`y'", "`x_vars'", "`bad_arg'", "`uid'", "`tid'", "`touse'", `"`w_tmp'"', "`unit_for_w'")
     local moran_i = r(moran_i)
     local moran_p = r(moran_p)
     local sp_flag = (abs(`moran_i') > 0.15 & `moran_p' < 0.05)
@@ -140,10 +160,14 @@ program define tippingtrace_spillover, eclass
 
     restore
 
+    tempvar esamp_var
+    quietly gen byte `esamp_var' = 0
+    mata: tt_load_esamp_file("`esamp_var'", `"`esamp_file'"')
+
     matrix colnames `b_post' = `xstripes'
     matrix colnames `V_post' = `xstripes'
     matrix rownames `V_post' = `xstripes'
-    ereturn post `b_post' `V_post', obs(`n_obs') dof(`df_t') depname(`y')
+    ereturn post `b_post' `V_post', esample(`esamp_var') obs(`n_obs') dof(`df_t') depname(`y')
     ereturn local cmd "tippingtrace_spillover"
     ereturn local vcov "`vcov'"
     ereturn local run_id "`runid'"

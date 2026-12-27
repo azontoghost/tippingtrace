@@ -3,7 +3,7 @@
 
 program define tippingtrace_threshold, eclass
     version 16.0
-    syntax varname(numeric) , SHOCK(varname numeric) STATE(varname numeric) ///
+    syntax varname(numeric) [if] [in] , SHOCK(varname numeric) STATE(varname numeric) ///
         [MODE(string) THReshold(real 0.65) NGrid(integer 20) TRIM(real 0.15) ///
         UNIT(varname) TIME(varname numeric) VCOV(string)]
 
@@ -13,13 +13,24 @@ program define tippingtrace_threshold, eclass
         quietly do `"`r(fn)'"'
     }
 
+    marksample touse_if, novarlist
+    tempvar orig_obs
+    quietly gen long `orig_obs' = _n
+
     local y "`varlist'"
-    if "`unit'" == "" local unit "unit_id"
-    if "`time'" == "" local time "time_id"
+    if "`unit'" == "" {
+        local unit : char _dta[_TSpanel]
+        if "`unit'" == "" local unit "unit_id"
+    }
+    if "`time'" == "" {
+        local time : char _dta[_TStvar]
+        if "`time'" == "" local time "time_id"
+    }
     if "`vcov'" == "" local vcov "cluster_unit"
     if "`mode'" == "" local mode "both"
 
     preserve
+    tempfile esamp_file
     tempvar uid tid state_lag
     egen long `uid' = group(`unit')
     egen long `tid' = group(`time')
@@ -39,6 +50,7 @@ program define tippingtrace_threshold, eclass
         tempvar touse_th s_low s_high
         mark `touse_th'
         markout `touse_th' `y' `shock' `state_lag' `uid' `tid'
+        quietly replace `touse_th' = `touse_th' & `touse_if'
 
         mata: tt_run_feols_stata("`y'", "`shock'", "`uid'", "`tid'", "`touse_th'", "`vcov'")
         local ssr_lin = r(ssr)
@@ -78,6 +90,7 @@ program define tippingtrace_threshold, eclass
                 local df_t_post = r(df_t)
                 local stripes_post "shock_low shock_high"
                 local has_post = 1
+                mata: tt_save_esamp_file("`orig_obs'", "`touse_th'", `"`esamp_file'"')
                 local best_blo = __bt[1, 1]
                 local best_bhi = __bt[1, 2]
             }
@@ -97,6 +110,7 @@ program define tippingtrace_threshold, eclass
         by `uid' (`time'): gen double `crossed' = sum(`ind') > 0
         mark `touse_hy'
         markout `touse_hy' `y' `shock_pos' `shock_neg' `crossed' `uid' `tid'
+        quietly replace `touse_hy' = `touse_hy' & `touse_if'
 
         mata: tt_run_feols_stata("`y'", "`shock_pos' `shock_neg' `crossed'", "`uid'", "`tid'", "`touse_hy'", "`vcov'")
         matrix __bh = r(beta)
@@ -112,6 +126,7 @@ program define tippingtrace_threshold, eclass
         local df_t_post = `df_t'
         local stripes_post "shock_pos shock_neg post_crossing"
         local has_post = 1
+        mata: tt_save_esamp_file("`orig_obs'", "`touse_hy'", `"`esamp_file'"')
 
         local asym_diff = __bh[1, 1] + __bh[1, 2]
         local var_diff = __Vh[1, 1] + __Vh[2, 2] + 2 * __Vh[1, 2]
@@ -129,10 +144,13 @@ program define tippingtrace_threshold, eclass
     restore
 
     if `has_post' == 1 {
+        tempvar esamp_var
+        quietly gen byte `esamp_var' = 0
+        mata: tt_load_esamp_file("`esamp_var'", `"`esamp_file'"')
         matrix colnames `b_post' = `stripes_post'
         matrix colnames `V_post' = `stripes_post'
         matrix rownames `V_post' = `stripes_post'
-        ereturn post `b_post' `V_post', obs(`n_obs_post') dof(`df_t_post') depname(`y')
+        ereturn post `b_post' `V_post', esample(`esamp_var') obs(`n_obs_post') dof(`df_t_post') depname(`y')
     }
     ereturn local cmd "tippingtrace_threshold"
     ereturn local vcov "`vcov'"

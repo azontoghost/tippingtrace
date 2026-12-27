@@ -3,7 +3,7 @@
 
 program define tippingtrace_distributional, rclass
     version 16.0
-    syntax varname(numeric) , SHOCK(varname numeric) [STRata(varname) ///
+    syntax varname(numeric) [if] [in] , SHOCK(varname numeric) [STRata(varname) ///
         LOWer(real 0.0) UPPer(string) UNIT(varname) TIME(varname numeric) VCOV(string)]
 
     capture mata: (void) tt_version()
@@ -12,9 +12,17 @@ program define tippingtrace_distributional, rclass
         quietly do `"`r(fn)'"'
     }
 
+    marksample touse_if, novarlist
+
     local y "`varlist'"
-    if "`unit'" == "" local unit "unit_id"
-    if "`time'" == "" local time "time_id"
+    if "`unit'" == "" {
+        local unit : char _dta[_TSpanel]
+        if "`unit'" == "" local unit "unit_id"
+    }
+    if "`time'" == "" {
+        local time : char _dta[_TStvar]
+        if "`time'" == "" local time "time_id"
+    }
     if "`strata'" == "" local strata "vuln_tier"
     if "`vcov'" == "" local vcov "cluster_unit"
 
@@ -25,16 +33,16 @@ program define tippingtrace_distributional, rclass
 
     * Corridor exceedance rate
     if "`upper'" != "" {
-        quietly gen byte `exceeded' = (`y' < `lower' | `y' > `upper') if !missing(`y')
+        quietly gen byte `exceeded' = (`y' < `lower' | `y' > `upper') if !missing(`y') & `touse_if'
     }
     else {
-        quietly gen byte `exceeded' = (`y' < `lower') if !missing(`y')
+        quietly gen byte `exceeded' = (`y' < `lower') if !missing(`y') & `touse_if'
     }
-    quietly summarize `exceeded'
+    quietly summarize `exceeded' if `touse_if'
     local exc_rate = r(mean)
 
     * Strata heterogeneity interacted two-way FE
-    quietly levelsof `strata', local(tiers)
+    quietly levelsof `strata' if `touse_if', local(tiers)
     local x_strata ""
     local n_tiers = 0
     foreach tr of local tiers {
@@ -47,6 +55,7 @@ program define tippingtrace_distributional, rclass
     tempvar touse
     mark `touse'
     markout `touse' `y' `x_strata' `uid' `tid'
+    quietly replace `touse' = `touse' & `touse_if'
     mata: tt_run_feols_stata("`y'", "`x_strata'", "`uid'", "`tid'", "`touse'", "`vcov'")
     matrix __bd = r(beta)
     matrix __sed = r(se)

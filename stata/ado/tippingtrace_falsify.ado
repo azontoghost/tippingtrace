@@ -3,7 +3,7 @@
 
 program define tippingtrace_falsify, rclass
     version 16.0
-    syntax varname(numeric) , SHOCK(varname numeric) [LEADS(numlist integer >=1) ///
+    syntax varname(numeric) [if] [in] , SHOCK(varname numeric) [LEADS(numlist integer >=1) ///
         UNIT(varname) TIME(varname numeric) VCOV(string)]
 
     capture mata: (void) tt_version()
@@ -12,9 +12,17 @@ program define tippingtrace_falsify, rclass
         quietly do `"`r(fn)'"'
     }
 
+    marksample touse_if, novarlist
+
     local y "`varlist'"
-    if "`unit'" == "" local unit "unit_id"
-    if "`time'" == "" local time "time_id"
+    if "`unit'" == "" {
+        local unit : char _dta[_TSpanel]
+        if "`unit'" == "" local unit "unit_id"
+    }
+    if "`time'" == "" {
+        local time : char _dta[_TStvar]
+        if "`time'" == "" local time "time_id"
+    }
     if "`vcov'" == "" local vcov "cluster_unit"
     if "`leads'" == "" local leads "1 2"
 
@@ -31,6 +39,7 @@ program define tippingtrace_falsify, rclass
         quietly gen double `shock_lead' = F`k'.`shock'
         mark `touse'
         markout `touse' `y' `shock_lead' `uid' `tid'
+        quietly replace `touse' = `touse' & `touse_if'
         mata: tt_run_feols_stata("`y'", "`shock_lead'", "`uid'", "`tid'", "`touse'", "`vcov'")
         matrix __bp = r(beta)
         matrix __pp = r(p_value)

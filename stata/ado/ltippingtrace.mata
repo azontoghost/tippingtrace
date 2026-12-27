@@ -532,4 +532,28 @@ void tt_anderson_rubin_mata(string scalar yname, string scalar xnames, string sc
     st_numscalar("r(ar_bounded)", bounded)
 }
 
+void tt_save_esamp_file(string scalar orig_obs_var, string scalar touse_var, string scalar fname)
+{
+    real colvector idx
+    real scalar fh
+    idx = st_data(., orig_obs_var, touse_var)
+    if (fileexists(fname)) unlink(fname)
+    fh = fopen(fname, "w")
+    fputmatrix(fh, idx)
+    fclose(fh)
+}
+
+void tt_load_esamp_file(string scalar esamp_var, string scalar fname)
+{
+    real colvector idx, flag
+    real scalar fh, n
+    n = st_nobs()
+    flag = J(n, 1, 0)
+    fh = fopen(fname, "r")
+    idx = fgetmatrix(fh)
+    fclose(fh)
+    if (rows(idx) > 0) flag[idx] = J(rows(idx), 1, 1)
+    st_store(., esamp_var, flag)
+}
+
 end
