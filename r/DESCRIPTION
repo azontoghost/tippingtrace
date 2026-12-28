@@ -1,7 +1,7 @@
 Package: rtippingtrace
 Type: Package
 Title: Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics
-Version: 2.1.0
+Version: 2.1.1
 Authors@R: person(
     given = "Samuel Asumadu",
     family = "Sarkodie",

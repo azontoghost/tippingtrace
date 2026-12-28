@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.1.0 26dec2026}{...}
+{* *! version 2.1.1 28dec2026}{...}
 {viewerjumpto "Syntax" "tippingtrace##syntax"}{...}
 {viewerjumpto "Description" "tippingtrace##description"}{...}
 {viewerjumpto "Subcommands" "tippingtrace##subcommands"}{...}
@@ -53,7 +53,7 @@ Install the bundled standalone example script via {cmd:net get tippingtrace} and
 {title:Citation}
 
 {pstd}
-Sarkodie, S. A. (2026). {it:tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics} (v2.1.0). Zenodo. {browse "https://doi.org/10.5281/zenodo.25643126":https://doi.org/10.5281/zenodo.25643126}{p_end}
+Sarkodie, S. A. (2026). {it:tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics} (v2.1.1). Zenodo. {browse "https://doi.org/10.5281/zenodo.25643126":https://doi.org/10.5281/zenodo.25643126}{p_end}
 
 {marker author}{...}
 {title:Author}

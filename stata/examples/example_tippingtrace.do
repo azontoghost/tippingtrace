@@ -1,4 +1,4 @@
-*! example_tippingtrace.do - Standalone Stata example for tippingtrace v2.1.0
+*! example_tippingtrace.do - Standalone Stata example for tippingtrace v2.1.1
 *! Author: Samuel Asumadu Sarkodie (ORCID: 0000-0001-5035-5983)
 *! Requires no Python installation; run directly in Stata 16+.
 

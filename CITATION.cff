@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use tippingtrace in empirical or methodological research, please cite it as below."
 title: "tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics"
-version: 2.1.0
-date-released: 2026-12-25
+version: 2.1.1
+date-released: 2026-12-28
 doi: "10.5281/zenodo.25643126"
 license: Apache-2.0
 repository-code: "https://github.com/azontoghost/tippingtrace"

@@ -1,4 +1,4 @@
-# `tippingtrace` (`v2.1.0`)
+# `tippingtrace` (`v2.1.1`)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25643126.svg)](https://doi.org/10.5281/zenodo.25643126)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/azontoghost/tippingtrace)
@@ -92,7 +92,7 @@ python benchmarks/run_cross_language_cert.py
   author    = {Sarkodie, Samuel Asumadu},
   title     = {tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics},
   year      = {2026},
-  version   = {2.1.0},
+  version   = {2.1.1},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.25643126},
   url       = {https://doi.org/10.5281/zenodo.25643126}

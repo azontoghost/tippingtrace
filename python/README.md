@@ -21,7 +21,7 @@ pip install pytippingtrace
   author    = {Sarkodie, Samuel Asumadu},
   title     = {tippingtrace: Polyglot Causal Compound-Risk, Regime-Tipping, and Telecoupled Spillover Econometrics},
   year      = {2026},
-  version   = {2.1.0},
+  version   = {2.1.1},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.25643126},
   url       = {https://doi.org/10.5281/zenodo.25643126}
